@@ -263,6 +263,16 @@ server.listen(port, () => {
   console.log(`Listening on http://localhost:${port}/?name=you`);
 });
 "#;
+    // With it, usages and renames see every file, not only the open ones.
+    let config = r#"{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "checkJs": true
+  },
+  "exclude": ["node_modules"]
+}
+"#;
     let greet = r"/** @param {string} name */
 export function greet(name) {
   return `Hello, ${name}!`;
@@ -279,6 +289,7 @@ test("greets by name", () => {
     files(
         &[
             ("package.json", package),
+            ("jsconfig.json", config),
             ("server.js", server),
             ("greet.js", greet),
             ("greet.test.js", test),

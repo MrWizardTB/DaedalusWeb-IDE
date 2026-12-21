@@ -6,7 +6,9 @@ An IDE for web pages and web apps, on the [Daedalus Platform](../DaedalusPlatfor
 
 - **Languages**: HTML, CSS, SCSS, Less, JavaScript, TypeScript, JSX, JSON, Markdown,
   YAML, TOML and shell, with completion, errors, quick fixes, rename, find usages
-  and formatting for HTML, CSS, JavaScript, TypeScript and JSON. Vue, Svelte, Astro
+  and formatting for HTML, CSS, JavaScript, TypeScript and JSON. Find usages and
+  rename see all files when the project has a `tsconfig.json` or `jsconfig.json`,
+  otherwise only the open ones. Vue, Svelte, Astro
   and XML have colours and structure only.
 - **Faster writing**: `ul>li*3` and Tab, tags that close themselves, several carets.
 - **Pages**: opens in your browser from a server on your computer, and follows every save.
