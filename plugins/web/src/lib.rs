@@ -1,0 +1,53 @@
+//! Everything about the web: languages, language servers, Node.js, npm,
+//! browsers and starters for new projects.
+
+mod browsers;
+mod emmet;
+mod inspector;
+mod languages;
+mod live;
+mod markup;
+mod packages;
+mod runs;
+mod servers;
+mod templates;
+
+use daedalus_ui::ext::{Extensions, Plugin};
+
+pub use live::{SERVE, serve};
+
+pub struct Web;
+
+impl Plugin for Web {
+    fn id(&self) -> &'static str {
+        "web"
+    }
+    fn name(&self) -> &'static str {
+        "Web"
+    }
+    fn description(&self) -> &'static str {
+        "HTML, CSS, JavaScript, TypeScript, JSON and Markdown; npm and Node.js; pages in the browser."
+    }
+    fn register(&self, x: &mut Extensions) {
+        languages::register(&mut x.core);
+        x.core.servers = servers::all();
+        x.core.run_types.extend(runs::all());
+        x.core.templates.extend(templates::all());
+        x.core.generated_dirs.extend([
+            "node_modules",
+            "dist",
+            "build",
+            "out",
+            ".next",
+            ".nuxt",
+            ".svelte-kit",
+            ".astro",
+            ".vite",
+            ".turbo",
+            ".cache",
+            "coverage",
+        ]);
+        browsers::register(x);
+        packages::register(x);
+    }
+}
