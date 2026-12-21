@@ -81,10 +81,35 @@ pub fn serve(args: &[String]) -> Result<(), String> {
         return Err(format!("Usage: {SERVE} <folder> <page>"));
     };
     let port = listen(Path::new(root))?;
-    println!("The page is at {}", url(port, Path::new(page)));
-    println!("It loads again after every save. Click the address to open it.");
+    let address = url(port, Path::new(page));
+    println!("The page is at {address}");
+    println!("It loads again after every save.");
+    show(&address);
     loop {
         std::thread::sleep(Duration::from_secs(3600));
+    }
+}
+
+/// Opens the address in the usual browser.
+fn show(address: &str) {
+    let (program, first): (&str, &[&str]) = if cfg!(target_os = "macos") {
+        ("open", &[])
+    } else if cfg!(windows) {
+        ("rundll32", &["url.dll,FileProtocolHandler"])
+    } else {
+        ("xdg-open", &[])
+    };
+    let quiet = std::process::Stdio::null;
+    let made = std::process::Command::new(program)
+        .args(first)
+        .arg(address)
+        .stdin(quiet())
+        .stdout(quiet())
+        .stderr(quiet())
+        .spawn();
+    match made {
+        Ok(mut c) => drop(std::thread::spawn(move || c.wait())),
+        Err(_) => println!("No browser was started. Click the address to open it."),
     }
 }
 
