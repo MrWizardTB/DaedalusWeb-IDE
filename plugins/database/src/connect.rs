@@ -169,6 +169,8 @@ impl Connect {
         self.port.clear();
         // The cloud takes nothing else.
         self.c.tls = id == "sqlserver";
+        self.error.clear();
+        self.first = true;
     }
 
     /// One that no other connection has.

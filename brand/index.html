@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daedalus Web: brand guide</title>
+<link rel="icon" href="web-small.svg">
+<style>
+@font-face { font-family: "Albert Sans"; src: url(fonts/albert-sans.woff2); font-weight: 100 900; }
+@font-face { font-family: "JetBrains Mono"; src: url(fonts/jetbrains-mono.woff2); font-weight: 100 800; }
+:root { --bg: #151618; --card: #202124; --line: #3b3d43; --text: #fff; --soft: #c3c5ca; --web: #5b7bff; --night: #0b1120; --ink: #0e1622; --stone: #ece6d8; --gold: #e8b04b; --side: clamp(20px, 5.6vw, 84px); }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 400 17px/1.55 "Albert Sans", system-ui, sans-serif; }
+header, section, footer { padding: 0 var(--side); max-width: 1500px; margin: 0 auto; }
+header { padding-top: 56px; }
+section { padding-top: 104px; }
+footer { padding-top: 104px; padding-bottom: 56px; color: var(--soft); }
+h1, h2 { font-weight: 300; text-transform: uppercase; line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+h1 { font-size: clamp(44px, 8vw, 116px); margin: 56px 0 24px; }
+h2 { font-size: clamp(32px, 4.6vw, 64px); }
+h3 { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+p { color: var(--soft); max-width: 62ch; }
+code { font: 400 15px/1.5 "JetBrains Mono", monospace; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 48px; margin-bottom: 36px; align-items: end; }
+.row { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.show { border-radius: 18px; height: 230px; display: grid; place-items: center; background: var(--night); }
+.show.stone { background: var(--stone); } .show.white { background: #fff; } .show.web { background: var(--web); }
+figure figcaption { padding-top: 10px; color: var(--soft); font-size: 15px; }
+.rules { margin-top: 40px; }
+.rules p { font-size: 16px; }
+.colour { border-radius: 18px; padding: 20px; min-height: 190px; display: flex; flex-direction: column; justify-content: flex-end; border: 1px solid transparent; }
+.colour b { font-weight: 600; } .colour span { font-size: 15px; }
+.wide { width: 100%; display: block; border-radius: 18px; }
+.pics { display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); align-items: start; }
+.pics figure { grid-column: span 4; } .pics .big { grid-column: span 8; }
+.pics img { width: 100%; display: block; border-radius: 12px; outline: 1px solid var(--line); outline-offset: -1px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 14px 24px 14px 0; border-top: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; } td { color: var(--soft); }
+.scroll { overflow-x: auto; }
+a { color: #9db1ff; }
+@media (max-width: 760px) { .split { grid-template-columns: 1fr; } section { padding-top: 72px; } .pics figure, .pics .big { grid-column: span 12; } }
+</style>
+</head>
+<body>
+<header>
+  <img src="logo/lockup-on-dark.svg" alt="Daedalus" height="56">
+  <h1>Daedalus Web</h1>
+  <p>How the web IDE looks and how it speaks. The brand is the one of all Daedalus apps; this page says what belongs to Web. Everything here was made with the tools of the Daedalus Design site.</p>
+</header>
+
+<section>
+  <img class="wide" src="pictures/window.png" alt="Daedalus Web with a query, its result and the database window">
+</section>
+
+<section>
+  <div class="split"><h2>The tile</h2><p>A labyrinth with one clear way to the centre. On Web it is blue, and the centre has the colour of the path.</p></div>
+  <div class="row">
+    <figure><div class="show"><img src="web.svg" alt="Web tile" width="132"></div><figcaption>Web tile, 33 px and larger</figcaption></figure>
+    <figure><div class="show stone"><img src="web.svg" alt="Web tile on light" width="132"></div><figcaption>The same on light</figcaption></figure>
+    <figure><div class="show"><img src="web-small.svg" alt="Small cut" width="32"></div><figcaption>Small cut, 24 to 32 px</figcaption></figure>
+    <figure><div class="show"><img src="logo/symbol-on-dark.svg" alt="Daedalus mark" width="132"></div><figcaption>Daedalus itself</figcaption></figure>
+  </div>
+  <div class="row rules">
+    <div><h3>Give it room</h3><p>A quarter of its width stays empty on every side.</p></div>
+    <div><h3>Leave it alone</h3><p>No turning, mirroring, shadows, outlines or other colours.</p></div>
+    <div><h3>The name is drawn</h3><p>Use the logo with its name as a file. Never type it to stand as a logo.</p></div>
+    <div><h3>Gold stays gold</h3><p>It marks the centre, and little else.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="split"><h2>Colour</h2><p>Four quiet colours belong to every app. Blue belongs to Web: the main button, the open tab, what is selected.</p></div>
+  <div class="row">
+    <div class="colour" style="background:#5B7BFF;color:#0e1622"><b>Web</b><code>#5B7BFF</code><span>Ours alone</span></div>
+    <div class="colour" style="background:#0B1120;border-color:var(--line)"><b>Night</b><code>#0B1120</code><span>Dark grounds</span></div>
+    <div class="colour" style="background:#0E1622;border-color:var(--line)"><b>Ink</b><code>#0E1622</code><span>Words on light</span></div>
+    <div class="colour" style="background:#ECE6D8;color:#0e1622"><b>Stone</b><code>#ECE6D8</code><span>Light grounds</span></div>
+    <div class="colour" style="background:#E8B04B;color:#0e1622"><b>Gold</b><code>#E8B04B</code><span>The centre</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="split"><h2>Type</h2><p>Albert Sans for everything you read: light and in capitals for titles, regular for text. JetBrains Mono for code and values, and nothing else. Both are free under the Open Font License.</p></div>
+  <div class="row">
+    <div><p style="font-size:64px;font-weight:300;color:#fff;line-height:1.1;text-transform:uppercase">One way through</p></div>
+    <div><p style="color:#fff"><code style="font-size:26px;line-height:1.5">const path = maze<br>&nbsp;&nbsp;.solve("center");</code></p></div>
+  </div>
+</section>
+
+<section>
+  <div class="split"><h2>Voice</h2><p>Plain words, short sentences. We say what happened and what to do next. We never promise what was not tried.</p></div>
+  <div class="scroll"><table>
+    <tr><th scope="col">Write</th><th scope="col">Not</th></tr>
+    <tr><td>The packages are not installed yet. Open Packages at the right and choose Install.</td><td>Error: ENOENT node_modules</td></tr>
+    <tr><td>Without WHERE it changes every row of the table.</td><td>Are you sure?</td></tr>
+    <tr><td>Free to use</td><td>Open source (the source is private)</td></tr>
+    <tr><td>Tested with PostgreSQL, MySQL, SQLite, MongoDB and Redis</td><td>Works with every database</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <div class="split"><h2>Pictures</h2><p>Ready to use. Show the real window where you can, and our own drawings where you cannot. They are in the folder <code>pictures</code>.</p></div>
+  <div class="pics">
+    <figure class="big"><img src="pictures/update-wide.png" alt="Update, wide" loading="lazy"><figcaption>Update, 1920 × 1080</figcaption></figure>
+    <figure><img src="pictures/update-square.png" alt="Update, square" loading="lazy"><figcaption>Update, 1080 × 1080</figcaption></figure>
+    <figure class="big"><img src="pictures/wallpaper.png" alt="Wallpaper" loading="lazy"><figcaption>Wallpaper, 3840 × 2160</figcaption></figure>
+    <figure><img src="pictures/tip-query.png" alt="Shortcut card" loading="lazy"><figcaption>Shortcut, 1080 × 1080</figcaption></figure>
+    <figure class="big"><img src="pictures/cover.png" alt="Blog cover" loading="lazy"><figcaption>Blog cover, 1200 × 630</figcaption></figure>
+    <figure><img src="pictures/tip-action.png" alt="Shortcut card on light" loading="lazy"><figcaption>Shortcut on light, 1080 × 1080</figcaption></figure>
+  </div>
+</section>
+<footer>Also there: a link card (1200 × 630) and a story (1080 × 1920).</footer>
+</body>
+</html>

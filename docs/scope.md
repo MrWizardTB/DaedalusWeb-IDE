@@ -1,0 +1,30 @@
+# What Daedalus Web supports
+
+"Tested" means tried with the real thing for 1.0.1, on Linux.
+
+| | How | Tested |
+|---|---|---|
+| JavaScript (ES5.1 and later), JSX, TypeScript | code help, debugger | yes |
+| React, Next.js | starter, code help through TypeScript | yes |
+| Vue, Svelte, Astro, Angular | starter, code help in templates too | yes |
+| Nuxt | starter, code help through Vue | starter only |
+| React Native | starter with Expo, code help through TypeScript | starter only, as a web build |
+| HTML, CSS, SCSS, Less, JSON | code help | yes |
+| Sass (indented) | colours only | yes |
+| Tailwind CSS | completion, colours, warnings | yes |
+| Markdown | colours, structure, preview | yes |
+| YAML, shell | code help | yes |
+| XML | colours, structure, closing tags | colours |
+| SQL and PostgreSQL, MySQL, MongoDB, Redis | connections, queries, results | yes |
+| SQLite | the same | yes |
+| Oracle, Azure SQL | the same | **no**: only that the driver starts and reports a missing server |
+| GraphQL, Dockerfile | code help | yes |
+| PostCSS | as CSS | no |
+| Terraform | colours; code help if you install `terraform-ls` | colours only |
+| Deno | starter, tasks, code help if you install Deno | **no** |
+
+**Never here:** Python, Java, Kotlin, C#, Go, Rust, PHP and C++. They get editions of
+their own on the same platform.
+
+Not yet: changing rows in the result table, debugging in the browser, updates from inside
+the IDE. Packages are made for Linux; Windows and macOS are not tested.

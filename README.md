@@ -1,47 +1,44 @@
-![Daedalus](brand/banner.png)
+![Daedalus Web 1.0.1](brand/banner.png)
 
-# Daedalus Web 1.0.0
+# Daedalus Web 1.0.1
 
 An IDE for web pages and web apps, on the [Daedalus Platform](../DaedalusPlatform).
+Free to use; the source is private ([LICENSE](LICENSE)). What is supported, and what
+never will be, is in [docs/scope.md](docs/scope.md); what is new in
+[docs/changes.md](docs/changes.md).
 
-- **Languages**: HTML, CSS, SCSS, Less, JavaScript, TypeScript, JSX, JSON, Markdown,
-  YAML, TOML and shell, with completion, errors, quick fixes, rename, find usages
-  and formatting for HTML, CSS, JavaScript, TypeScript and JSON. Find usages and
-  rename see all files when the project has a `tsconfig.json` or `jsconfig.json`,
-  otherwise only the open ones. Vue, Svelte, Astro
-  and XML have colours and structure only.
-- **Faster writing**: `ul>li*3` and Tab, tags that close themselves, several carets.
-- **Pages**: opens in your browser from a server on your computer, and follows every save.
-- **Node.js**: scripts of `package.json`, single files, and a debugger with
-  breakpoints, steps, variables and expressions.
-- **Packages**: see, install, add and remove them.
-- **Git**: changes, side-by-side differences, commit, push, branches, log.
-- Terminal, search everywhere (Shift Shift), dark and light. The shortcuts are
-  the ones of IntelliJ IDEA.
+- **Code help** (completion, errors, quick fixes, rename, usages) for JavaScript,
+  TypeScript, React, Vue, Svelte, Astro, Angular, HTML, CSS, SCSS, Less, Tailwind CSS,
+  JSON, YAML, shell, Dockerfile and GraphQL, and ESLint when the project has it. Usages
+  and rename see all files when there is a `tsconfig.json` or `jsconfig.json`.
+- **Formatting** with Prettier, the project's own if it has one.
+- **Databases**: tables, queries with completion, results as CSV or JSON, for PostgreSQL,
+  MySQL, SQLite, MongoDB, Redis, Oracle and Azure SQL.
+- **HTTP requests** from `.http` files, with Ctrl+Enter.
+- **Running**: scripts of `package.json`, files, tests (Node.js, Vitest, Jest, Playwright),
+  and a debugger for Node.js. Pages open in your browser and follow every save.
+- **Git**: changes, differences, commit, push, branches, log, stash, who wrote a line.
+- Local history, TODO list, Markdown preview, terminal, search everywhere (Shift Shift),
+  14 starters, dark and light. The shortcuts are the ones of IntelliJ IDEA.
 
-Nothing of a project runs before you say that you trust it. The IDE itself sends
-nothing over the network, with one exception: when a JSON file names a schema on
-the web (`$schema`), the JSON server fetches it. npm, Git and your own programs
-do what you ask of them.
+Nothing of a project runs before you say that you trust it. The IDE has no telemetry. It
+reaches the network only for what you ask: a database you connect to, a request you send,
+npm, Git and your own programs. One exception: when a JSON file names a schema on the web
+(`$schema`), the JSON server fetches it. Passwords of databases are never saved.
 
 ## Build
 
-    scripts/cargo-safe run -- FOLDER            # needs ../DaedalusPlatform beside it
+    scripts/bundle                              # Node.js servers, once; needs npm
+    DAEDALUS_BUNDLED=$PWD/../.build/lib scripts/cargo-safe run -- FOLDER
     scripts/cargo-safe build --release && packaging/linux
 
-The package has Node.js and the language servers in it. In a build from source,
-they are taken from the PATH: `typescript`, `typescript-language-server` and
-`vscode-langservers-extracted`.
-
-All checks: `../DaedalusPlatform/scripts/check`.
+`../DaedalusPlatform` has to be beside it. All checks: `../DaedalusPlatform/scripts/check`.
 
 | Folder | |
 |---|---|
 | `app` | `main.rs`: the name, the logo and the list of plugins |
-| `plugins/web` | Everything about the web |
-| `brand` | Logo, icons and banner |
-
-## Not in 1.0.0
-
-A page view inside the IDE, a database window, an assistant, and updates from
-inside the IDE. Packages are made for Linux; Windows and macOS are not tested.
+| `plugins/web` | Languages, servers, running, HTTP requests, starters |
+| `plugins/database` | Connections, queries and results |
+| `tools` | Small Node.js programs for databases, requests and Prettier |
+| `packaging` | The Linux packages, and the exact versions of the servers |
+| `brand` | Logo, pictures and the [brand guide](brand/index.html) |
