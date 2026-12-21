@@ -2,7 +2,8 @@
 
 use daedalus_ui::platform::ext::Template;
 
-const IGNORE: &str = "node_modules/\ndist/\n.env\n.env.local\n*.log\n";
+const IGNORE: &str =
+    "node_modules/\ndist/\n.next/\n.nuxt/\n.output/\n.astro/\n.angular/\n.expo/\n.env\n.env.local\n*.log\n";
 
 const STYLE: &str = r":root {
   color-scheme: light dark;
@@ -299,6 +300,118 @@ test("greets by name", () => {
     )
 }
 
+/// The files of a folder in `starters/`, with what they all share.
+macro_rules! starter {
+    ($name:ident, $dir:literal, $style:literal, [$($file:literal),+ $(,)?]) => {
+        fn $name(name: &str) -> Vec<(String, String)> {
+            let mut list = vec![$(($file, include_str!(concat!("../starters/", $dir, "/", $file)))),+];
+            if !$style.is_empty() {
+                list.push(($style, STYLE));
+            }
+            list.push((".gitignore", IGNORE));
+            files(&list, name)
+        }
+    };
+}
+
+starter!(
+    vue,
+    "vue",
+    "src/style.css",
+    [
+        "index.html",
+        "package.json",
+        "tsconfig.json",
+        "vite.config.ts",
+        "src/main.ts",
+        "src/App.vue"
+    ]
+);
+starter!(
+    nuxt,
+    "nuxt",
+    "app/assets/style.css",
+    [
+        "package.json",
+        "nuxt.config.ts",
+        "tsconfig.json",
+        "app/app.vue",
+        "server/api/hello.ts"
+    ]
+);
+starter!(
+    next,
+    "next",
+    "app/style.css",
+    [
+        "package.json",
+        "tsconfig.json",
+        "next-env.d.ts",
+        "app/layout.tsx",
+        "app/page.tsx",
+        "app/counter.tsx"
+    ]
+);
+starter!(
+    svelte,
+    "svelte",
+    "src/style.css",
+    [
+        "index.html",
+        "package.json",
+        "tsconfig.json",
+        "vite.config.ts",
+        "src/main.ts",
+        "src/App.svelte"
+    ]
+);
+starter!(
+    astro,
+    "astro",
+    "src/style.css",
+    [
+        "package.json",
+        "astro.config.mjs",
+        "tsconfig.json",
+        "src/layouts/Layout.astro",
+        "src/pages/index.astro"
+    ]
+);
+starter!(
+    angular,
+    "angular",
+    "src/style.css",
+    [
+        "package.json",
+        "angular.json",
+        "tsconfig.json",
+        "src/index.html",
+        "src/main.ts",
+        "src/app/app.ts",
+        "src/app/app.html"
+    ]
+);
+starter!(
+    react_native,
+    "react-native",
+    "",
+    ["package.json", "app.json", "index.js", "tsconfig.json", "App.tsx"]
+);
+starter!(
+    tailwind,
+    "tailwind",
+    "",
+    [
+        "index.html",
+        "package.json",
+        "tsconfig.json",
+        "vite.config.ts",
+        "src/main.ts",
+        "src/style.css"
+    ]
+);
+starter!(deno, "deno", "", ["deno.json", "main.ts", "greet.ts", "greet_test.ts"]);
+
 pub fn all() -> Vec<Template> {
     vec![
         Template {
@@ -326,12 +439,84 @@ pub fn all() -> Vec<Template> {
             open: "src/App.tsx",
         },
         Template {
+            id: "nextjs",
+            name: "Next.js App",
+            description: "React with pages made on the server. Install its packages from the Packages window, then run dev.",
+            icon: "nextjs",
+            files: next,
+            open: "app/page.tsx",
+        },
+        Template {
+            id: "vue",
+            name: "Vue App",
+            description: "Vue and TypeScript with Vite. Install its packages from the Packages window, then run dev.",
+            icon: "vue",
+            files: vue,
+            open: "src/App.vue",
+        },
+        Template {
+            id: "nuxt",
+            name: "Nuxt App",
+            description: "Vue with pages made on the server. Install its packages from the Packages window, then run dev.",
+            icon: "nuxt",
+            files: nuxt,
+            open: "app/app.vue",
+        },
+        Template {
+            id: "svelte",
+            name: "Svelte App",
+            description: "Svelte and TypeScript with Vite. Install its packages from the Packages window, then run dev.",
+            icon: "svelte",
+            files: svelte,
+            open: "src/App.svelte",
+        },
+        Template {
+            id: "astro",
+            name: "Astro Site",
+            description: "A site of mostly plain pages. Install its packages from the Packages window, then run dev.",
+            icon: "astro",
+            files: astro,
+            open: "src/pages/index.astro",
+        },
+        Template {
+            id: "angular",
+            name: "Angular App",
+            description: "Angular and TypeScript. Install its packages from the Packages window, then run dev.",
+            icon: "angular",
+            files: angular,
+            open: "src/app/app.ts",
+        },
+        Template {
+            id: "tailwind",
+            name: "Tailwind CSS Page",
+            description: "Tailwind CSS and TypeScript with Vite. Install its packages from the Packages window, then run dev.",
+            icon: "tailwind",
+            files: tailwind,
+            open: "src/main.ts",
+        },
+        Template {
+            id: "react-native",
+            name: "React Native App",
+            description: "For phones, with Expo. Install its packages from the Packages window, then run start.",
+            icon: "expo",
+            files: react_native,
+            open: "App.tsx",
+        },
+        Template {
             id: "node",
             name: "Node.js Server",
             description: "A small web server and a test. Needs Node.js, and no packages.",
             icon: "nodejs",
             files: node,
             open: "server.js",
+        },
+        Template {
+            id: "deno",
+            name: "Deno Server",
+            description: "A small web server and a test. Needs Deno, which you install yourself.",
+            icon: "deno",
+            files: deno,
+            open: "main.ts",
         },
         Template {
             id: "empty",

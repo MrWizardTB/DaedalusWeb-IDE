@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""licenses NODE_MODULES OUT: the licences of everything that is not ours.
+
+Writes the texts of all crates and npm packages, and stops at a licence that
+would ask us to open our own code.
+"""
+import json, pathlib, re, subprocess, sys
+
+modules, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+NAMES = re.compile(r"^(licen[cs]e|copying|notice|copyright|unlicense)", re.I)
+COPYLEFT = re.compile(r"\b(A?GPL|SSPL|BUSL|EUPL|OSL|CC-BY-(NC|SA))", re.I)
+texts, count, wrong = {}, {"Rust crates": 0, "npm packages": 0}, []
+
+
+def add(kind, name, version, licence, folder):
+    licence = licence if isinstance(licence, str) else json.dumps(licence)
+    count[kind] += 1
+    # "MIT OR GPL" leaves the choice to us.
+    choices = re.split(r"\bOR\b|/", licence)
+    if all(COPYLEFT.search(c) for c in choices) or licence in ("null", "UNKNOWN", ""):
+        wrong.append(f"{name} {version}: {licence}")
+    found = [f for f in sorted(folder.iterdir()) if f.is_file() and NAMES.match(f.name)]
+    text = "\n\n".join(f.read_text(errors="replace").strip() for f in found) or f"(no text in the package; its licence is {licence})"
+    texts.setdefault(text, []).append(f"{name} {version} ({licence})")
+
+
+args = ["cargo", "metadata", "--format-version=1", "--locked", "--filter-platform=x86_64-unknown-linux-gnu"]
+meta = json.loads(subprocess.run(args, check=True, capture_output=True).stdout)
+used, todo = set(), [r for r in meta["workspace_members"]]
+nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
+while todo:
+    i = todo.pop()
+    if i in used:
+        continue
+    used.add(i)
+    todo += [d["pkg"] for d in nodes[i]["deps"] if any(k["kind"] != "dev" for k in d["dep_kinds"])]
+for p in meta["packages"]:
+    if p["id"] in used and p["source"]:
+        add("Rust crates", p["name"], p["version"], p["license"] or "UNKNOWN", pathlib.Path(p["manifest_path"]).parent)
+
+for f in sorted(modules.rglob("package.json")):
+    where = f.parent
+    # Only the package itself, not files inside it.
+    owner = where.parent.parent if where.parent.name.startswith("@") else where.parent
+    if owner.name != "node_modules":
+        continue
+    p = json.loads(f.read_text())
+    if "name" in p and "version" in p:
+        old = [x.get("type") for x in p.get("licenses", []) if isinstance(x, dict)]
+        add("npm packages", p["name"], p["version"], p.get("license") or " OR ".join(old) or "UNKNOWN", where)
+
+if wrong:
+    print("Look at these licences:", *wrong, sep="\n  ")
+with out.open("w") as o:
+    o.write("Daedalus Web is built with the work of others. Thank you.\n")
+    o.write(", ".join(f"{n} {k}" for k, n in count.items()) + "\n")
+    for text, who in sorted(texts.items(), key=lambda t: t[1][0].lower()):
+        o.write("\n" + "=" * 78 + "\n" + "\n".join(who) + "\n" + "-" * 78 + "\n" + text + "\n")
+print(f"{out}: " + ", ".join(f"{n} {k}" for k, n in count.items()))

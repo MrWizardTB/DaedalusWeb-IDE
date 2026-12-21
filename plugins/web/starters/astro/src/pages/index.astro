@@ -1,0 +1,14 @@
+---
+import Layout from "../layouts/Layout.astro";
+
+const pages = ["Fast", "Simple", "Yours"];
+---
+
+<Layout title="Hello">
+  <main>
+    <h1>Hello</h1>
+    <ul>
+      {pages.map((page) => <li>{page}</li>)}
+    </ul>
+  </main>
+</Layout>

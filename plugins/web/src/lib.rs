@@ -3,16 +3,19 @@
 
 mod browsers;
 mod emmet;
+mod http;
 mod inspector;
 mod languages;
+mod lexers;
 mod live;
 mod markup;
 mod packages;
 mod runs;
-mod servers;
+pub mod servers;
+mod snippets;
 mod templates;
 
-use daedalus_ui::ext::{Extensions, Plugin};
+use daedalus_ui::ext::{Extensions, Plugin, Preview};
 
 pub use live::{SERVE, serve};
 
@@ -26,11 +29,12 @@ impl Plugin for Web {
         "Web"
     }
     fn description(&self) -> &'static str {
-        "HTML, CSS, JavaScript, TypeScript, JSON and Markdown; npm and Node.js; pages in the browser."
+        "HTML, CSS, JavaScript and TypeScript with their frameworks; npm, Node.js and tests; pages in the browser; HTTP requests."
     }
     fn register(&self, x: &mut Extensions) {
         languages::register(&mut x.core);
-        x.core.servers = servers::all();
+        x.core.servers.extend(servers::all());
+        x.core.formatters.extend(servers::formatters());
         x.core.run_types.extend(runs::all());
         x.core.templates.extend(templates::all());
         x.core.generated_dirs.extend([
@@ -49,5 +53,10 @@ impl Plugin for Web {
         ]);
         browsers::register(x);
         packages::register(x);
+        http::register(x);
+        x.previews.push(Preview {
+            languages: &["markdown"],
+            ui: |ui, _, text| daedalus_ui::markdown::page(ui, text),
+        });
     }
 }

@@ -1,0 +1,16 @@
+[package]
+name = "daedalus-plugin-database"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+description = "Databases for the Daedalus Platform: connections, queries and results"
+
+[dependencies]
+daedalus-ui.workspace = true
+serde_json.workspace = true
+tree-sitter-javascript.workspace = true
+tree-sitter-sequel.workspace = true
+
+[lints]
+workspace = true

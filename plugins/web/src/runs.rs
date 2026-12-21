@@ -11,8 +11,15 @@ use serde_json::Value;
 use crate::inspector::Inspector;
 use crate::{live, servers};
 
-pub fn all() -> [Arc<dyn RunType>; 3] {
-    [Arc::new(Script), Arc::new(Node), Arc::new(Page)]
+pub fn all() -> [Arc<dyn RunType>; 5] {
+    // Tests before files: a test file is run as a test.
+    [
+        Arc::new(Script),
+        Arc::new(Tests),
+        Arc::new(Deno),
+        Arc::new(Node),
+        Arc::new(Page),
+    ]
 }
 
 const NO_NODE: &str = "Node.js was not found. Install it from nodejs.org, then start the IDE again.";
@@ -238,6 +245,153 @@ fn config(target: &str) -> RunConfig {
     }
 }
 
+/// One file of tests, with the test tool of the project.
+struct Tests;
+
+/// Vitest, Jest and Playwright if the project has them, else Node's own.
+fn test_tool(p: &Project, file: &str) -> &'static str {
+    let has = |n: &str| servers::uses(p, &[n]);
+    if has("@playwright/test") && (file.contains("e2e") || !(has("vitest") || has("jest"))) {
+        "playwright"
+    } else if has("vitest") {
+        "vitest"
+    } else if has("jest") {
+        "jest"
+    } else {
+        "node"
+    }
+}
+
+impl RunType for Tests {
+    fn id(&self) -> &'static str {
+        "test"
+    }
+    fn name(&self) -> &'static str {
+        "Tests of a file"
+    }
+    fn icon(&self) -> &'static str {
+        "nodejs"
+    }
+    fn target_label(&self) -> &'static str {
+        "Test file, from the project folder"
+    }
+    fn debugs(&self) -> bool {
+        true
+    }
+
+    fn for_file(&self, p: &Project, file: &Path) -> Option<RunConfig> {
+        let name = file.file_name()?.to_str()?;
+        let ext = file.extension()?.to_str()?;
+        let test = name.contains(".test.") || name.contains(".spec.");
+        let known = SCRIPTS.contains(&ext) || matches!(ext, "jsx" | "tsx");
+        (test && known && !servers::is_deno(p)).then(|| RunConfig {
+            name: name.into(),
+            kind: "test".into(),
+            target: p.relative(file).to_string_lossy().into_owned(),
+            ..RunConfig::default()
+        })
+    }
+
+    fn launch(&self, c: &RunConfig, p: &Project, env: &Env) -> Result<Launch, String> {
+        let file = c.target.trim();
+        let args: &[&str] = match test_tool(p, file) {
+            "vitest" => &["vitest", "run"],
+            "jest" => &["jest"],
+            "playwright" => &["playwright", "test"],
+            _ => return node_launch(c, p, env, &["--test"]),
+        };
+        if !p.has("node_modules") {
+            return Err("The packages are not installed yet. Open Packages at the right and choose Install.".into());
+        }
+        let mut l = match manager(p) {
+            // npm would take the options for itself.
+            "npm" => manager_launch(p, env, &["exec", "--no", "--"])?,
+            "bun" => manager_launch(p, env, &["x"])?,
+            _ => manager_launch(p, env, &["exec"])?,
+        };
+        l.args.extend(args.iter().map(|a| (*a).to_string()));
+        l.args.push(file.into());
+        l.args.extend(words(&c.args));
+        Ok(l)
+    }
+
+    fn debug(&self, c: &RunConfig, p: &Project, env: &Env) -> Option<Result<DebugLaunch, String>> {
+        if test_tool(p, &c.target) != "node" {
+            let why = "Only tests of Node.js itself can be debugged from here. Run them without the debugger.";
+            return Some(Err(why.into()));
+        }
+        // In the same process, or the debugger would not see the test.
+        let extra = ["--inspect-brk=127.0.0.1:0"];
+        Some(node_launch(c, p, env, &extra).map(|launch| DebugLaunch {
+            launch,
+            debugger: Arc::new(Inspector),
+        }))
+    }
+}
+
+/// Tasks and files of a Deno project, with the user's Deno.
+struct Deno;
+
+fn deno(env: &Env, args: &[&str]) -> Result<Launch, String> {
+    let program = env
+        .find("deno")
+        .ok_or("Deno was not found. Install it from deno.com, then start the IDE again.")?;
+    Ok(Launch::new(program, args))
+}
+
+impl RunType for Deno {
+    fn id(&self) -> &'static str {
+        "deno"
+    }
+    fn name(&self) -> &'static str {
+        "Deno task or file"
+    }
+    fn icon(&self) -> &'static str {
+        "deno"
+    }
+    fn target_label(&self) -> &'static str {
+        "Task of deno.json, or a file"
+    }
+
+    fn detect(&self, p: &Project) -> Vec<RunConfig> {
+        let text = p.read("deno.json").or_else(|| p.read("deno.jsonc")).unwrap_or_default();
+        let v: Value = serde_json::from_str(&text).unwrap_or_default();
+        let tasks = v["tasks"].as_object().into_iter().flatten();
+        tasks
+            .map(|(n, _)| RunConfig {
+                name: n.clone(),
+                kind: "deno".into(),
+                target: n.clone(),
+                ..RunConfig::default()
+            })
+            .collect()
+    }
+
+    fn for_file(&self, p: &Project, file: &Path) -> Option<RunConfig> {
+        let ext = file.extension()?.to_str()?;
+        let known = SCRIPTS.contains(&ext) || matches!(ext, "jsx" | "tsx");
+        (servers::is_deno(p) && known).then(|| RunConfig {
+            kind: "deno".into(),
+            ..config(&p.relative(file).to_string_lossy())
+        })
+    }
+
+    fn launch(&self, c: &RunConfig, p: &Project, env: &Env) -> Result<Launch, String> {
+        let target = c.target.trim();
+        // Deno asks in the Run window before a file may reach anything.
+        let how = if !p.root.join(target).is_file() {
+            "task"
+        } else if target.contains("_test.") || target.contains(".test.") {
+            "test"
+        } else {
+            "run"
+        };
+        let mut l = deno(env, &[how, target])?;
+        l.args.extend(words(&c.args));
+        Ok(l)
+    }
+}
+
 /// A page in the browser, from a small server of the IDE.
 struct Page;
 
@@ -327,6 +481,21 @@ mod tests {
             Page.for_file(&p, &p.root.join("index.html")).map(|c| c.target),
             Some("index.html".into())
         );
+    }
+
+    #[test]
+    fn tests_run_with_the_tool_of_the_project() {
+        let p = project(&[
+            ("package.json", r#"{"devDependencies":{"vitest":"3"}}"#),
+            ("a.test.ts", ""),
+            ("node_modules/x", ""),
+        ]);
+        let run = |p: &Project| all().iter().find_map(|t| t.for_file(p, &p.root.join("a.test.ts")));
+        let c = run(&p).expect("is a test");
+        assert_eq!((c.kind.as_str(), test_tool(&p, &c.target)), ("test", "vitest"));
+        let p = project(&[("a.test.ts", ""), ("deno.json", r#"{"tasks":{"dev":"x"}}"#)]);
+        assert_eq!(run(&p).map(|c| c.kind), Some("deno".into()));
+        assert_eq!(Deno.detect(&p)[0].name, "dev");
     }
 
     #[test]

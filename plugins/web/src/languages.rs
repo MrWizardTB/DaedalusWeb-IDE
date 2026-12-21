@@ -5,7 +5,7 @@ use std::sync::Arc;
 use daedalus_ui::icons;
 use daedalus_ui::platform::ext::{FileIcon, FileType, Language, Registry};
 
-use crate::{emmet, markup};
+use crate::{emmet, lexers, markup, snippets};
 
 macro_rules! icon {
     ($name:literal) => {
@@ -107,6 +107,113 @@ const HTML_INJECTIONS: &str = r#"
  (#set! injection.language "css"))
 "#;
 
+/// Tags are the same in the files of all frameworks.
+const TAGS: &str = r#"
+(tag_name) @tag
+(attribute_name) @attribute
+(comment) @comment
+(attribute (quoted_attribute_value) @string)
+["<" ">" "</" "/>"] @punctuation
+"#;
+
+const VUE: &str = r"
+[(directive_name) (directive_modifier)] @keyword
+(directive_value) @function
+(dynamic_directive_inner_value) @variable
+(interpolation) @punctuation
+";
+
+const SVELTE: &str = r##"
+["as" "key" "html" "snippet" "render" "const" "if" "else" "then" "each" "await" "catch" "debug"] @keyword
+["{" "}" "#" ":" "/" "@"] @punctuation
+(snippet_name) @function
+"##;
+
+const VUE_INJECTIONS: &str = r#"
+((interpolation (raw_text) @injection.content) (#set! injection.language "typescript"))
+((directive_attribute (quoted_attribute_value (attribute_value) @injection.content))
+ (#set! injection.language "typescript"))
+"#;
+
+const SVELTE_INJECTIONS: &str = r#"
+((svelte_raw_text) @injection.content (#set! injection.language "typescript"))
+"#;
+
+const ASTRO_INJECTIONS: &str = r#"
+((frontmatter_js_block) @injection.content (#set! injection.language "typescript"))
+((script_element (raw_text) @injection.content) (#set! injection.language "typescript"))
+((attribute_js_expr) @injection.content (#set! injection.language "typescript"))
+((permissible_text) @injection.content (#set! injection.language "typescript"))
+((style_element (raw_text) @injection.content) (#set! injection.language "css"))
+"#;
+
+const STYLE_INJECTIONS: &str = r#"
+((style_element (start_tag) @_t (raw_text) @injection.content)
+ (#not-match? @_t "lang=") (#set! injection.language "css"))
+((style_element (start_tag) @_t (raw_text) @injection.content)
+ (#match? @_t "lang=.(scss|sass|less|postcss)") (#set! injection.language "scss"))
+((script_element (start_tag) @_t (raw_text) @injection.content)
+ (#not-match? @_t "lang=.ts") (#set! injection.language "javascript"))
+((script_element (start_tag) @_t (raw_text) @injection.content)
+ (#match? @_t "lang=.ts") (#set! injection.language "typescript"))
+"#;
+
+const XML: &str = r#"
+(STag (Name) @tag)
+(ETag (Name) @tag)
+(EmptyElemTag (Name) @tag)
+(Attribute (Name) @attribute)
+(AttValue) @string
+(Comment) @comment
+[(EntityRef) (CharRef)] @string.escape
+(CDSect) @string
+(PITarget) @keyword
+(PseudoAtt (Name) @attribute)
+(PseudoAttValue) @string
+(doctypedecl (Name) @type)
+["xml" "DOCTYPE"] @keyword
+["version" "encoding" "standalone"] @attribute
+["<" ">" "</" "/>" "<?" "?>"] @punctuation
+"#;
+
+const GRAPHQL: &str = r#"
+(comment) @comment
+[(string_value) (description)] @string
+[(int_value) (float_value)] @number
+[(boolean_value) (null_value) (operation_type)] @keyword
+(variable) @variable
+(named_type (name) @type)
+(directive) @attribute
+(field (name) @property)
+(field_definition (name) @property)
+(argument (name) @parameter)
+(input_value_definition (name) @parameter)
+(enum_value) @constant
+(fragment_name) @function
+(operation_definition (name) @function)
+(object_type_definition (name) @type)
+(interface_type_definition (name) @type)
+(input_object_type_definition (name) @type)
+(enum_type_definition (name) @type)
+(union_type_definition (name) @type)
+(scalar_type_definition (name) @type)
+["type" "interface" "input" "enum" "union" "scalar" "schema" "extend" "implements" "directive" "on" "fragment"] @keyword
+"#;
+
+const HCL: &str = r#"
+(comment) @comment
+(block (identifier) @keyword)
+(block (string_lit) @type)
+(attribute (identifier) @property)
+(function_call (identifier) @function)
+[(string_lit) (heredoc_template) (quoted_template)] @string
+(numeric_lit) @number
+[(bool_lit) (null_lit)] @keyword
+(variable_expr (identifier) @variable)
+(get_attr (identifier) @property)
+["for" "in" "if" "else" "endif" "endfor"] @keyword
+"#;
+
 const HTML_OUTLINE: &str = r"
 (element (start_tag (tag_name) @name)) @element
 (element (self_closing_tag (tag_name) @name)) @element
@@ -160,6 +267,7 @@ fn javascript(id: &'static str, name: &'static str, extensions: &'static [&'stat
         icon: Some(icon),
         on_type: Some(markup::jsx),
         opens: Some(markup::opens_jsx),
+        expand: Some(snippets::script),
         ..Language::default()
     }
 }
@@ -230,21 +338,74 @@ fn css(id: &'static str, name: &'static str, extensions: &'static [&'static str]
 
 pub fn all() -> Vec<Language> {
     let mut jsx = javascript("javascriptreact", "JavaScript JSX", &["jsx"], icon!("react"));
-    jsx.expand = Some(emmet::jsx);
+    jsx.expand = Some(snippets::react);
     let mut tsx = typescript("typescriptreact", "TypeScript JSX", &["tsx"], icon!("react"), true);
-    tsx.expand = Some(emmet::jsx);
+    tsx.expand = Some(snippets::react);
     vec![
         html("html", "HTML", &["html", "htm", "xhtml"], icon!("html")),
-        html("vue", "Vue", &["vue"], icon!("vue")),
-        html("svelte", "Svelte", &["svelte"], icon!("svelte")),
-        html("astro", "Astro", &["astro"], icon!("astro")),
         Language {
+            grammar: Some(tree_sitter_vue_next::LANGUAGE.into()),
+            highlights: [TAGS, VUE].concat(),
+            injections: [STYLE_INJECTIONS, VUE_INJECTIONS].concat(),
+            folds: &[
+                "element",
+                "script_element",
+                "style_element",
+                "template_element",
+                "comment",
+            ],
+            outline: [HTML_OUTLINE, "(template_element (start_tag (tag_name) @name)) @element"].concat(),
+            ..html("vue", "Vue", &["vue"], icon!("vue"))
+        },
+        Language {
+            grammar: Some(tree_sitter_svelte_ng::LANGUAGE.into()),
+            highlights: [TAGS, SVELTE].concat(),
+            injections: [STYLE_INJECTIONS, SVELTE_INJECTIONS].concat(),
+            folds: &[
+                "element",
+                "script_element",
+                "style_element",
+                "if_statement",
+                "each_statement",
+                "await_statement",
+                "comment",
+            ],
+            ..html("svelte", "Svelte", &["svelte"], icon!("svelte"))
+        },
+        Language {
+            grammar: Some(tree_sitter_astro_next::LANGUAGE.into()),
+            highlights: TAGS.into(),
+            injections: ASTRO_INJECTIONS.into(),
+            folds: &["element", "script_element", "style_element", "frontmatter", "comment"],
+            ..html("astro", "Astro", &["astro"], icon!("astro"))
+        },
+        Language {
+            grammar: Some(tree_sitter_xml::LANGUAGE_XML.into()),
+            highlights: XML.into(),
+            outline: "(element (STag (Name) @name)) @element (element (EmptyElemTag (Name) @name)) @element".into(),
+            folds: &["element", "Comment"],
             on_type: Some(markup::xml),
             expand: None,
             injections: String::new(),
-            ..html("xml", "XML", &["xml", "svg", "xsl", "rss", "plist"], icon!("xml"))
+            ..html(
+                "xml",
+                "XML",
+                &["xml", "svg", "xsl", "xsd", "rss", "plist"],
+                icon!("xml"),
+            )
         },
-        css("css", "CSS", &["css"], icon!("css")),
+        css("css", "CSS", &["css", "pcss", "postcss"], icon!("css")),
+        Language {
+            id: "sass",
+            name: "Sass",
+            extensions: &["sass"],
+            lexer: Some(lexers::sass),
+            line_comment: Some("//"),
+            indent: 2,
+            icon: Some(icon!("sass")),
+            expand: Some(emmet::css),
+            ..Language::default()
+        },
         Language {
             line_comment: Some("//"),
             ..css("less", "Less", &["less"], icon!("less"))
@@ -356,8 +517,84 @@ pub fn all() -> Vec<Language> {
                 ".env.production",
                 ".env.example",
             ],
+            lexer: Some(lexers::env),
             line_comment: Some("#"),
             icon: Some(icon!("env")),
+            ..Language::default()
+        },
+        Language {
+            id: "graphql",
+            name: "GraphQL",
+            extensions: &["graphql", "gql"],
+            grammar: Some(tree_sitter_graphql::LANGUAGE.into()),
+            highlights: GRAPHQL.into(),
+            outline: r"
+(object_type_definition (name) @name) @class
+(interface_type_definition (name) @name) @interface
+(input_object_type_definition (name) @name) @class
+(enum_type_definition (name) @name) @enum
+(operation_definition (name) @name) @function
+(field_definition (name) @name) @field"
+                .into(),
+            folds: &[
+                "selection_set",
+                "fields_definition",
+                "input_fields_definition",
+                "enum_values_definition",
+            ],
+            line_comment: Some("#"),
+            indent: 2,
+            icon: Some(icon!("graphql")),
+            ..Language::default()
+        },
+        Language {
+            id: "dockerfile",
+            name: "Dockerfile",
+            extensions: &["dockerfile", "containerfile"],
+            file_names: &["Dockerfile", "Containerfile"],
+            grammar: Some(tree_sitter_containerfile::LANGUAGE.into()),
+            highlights: tree_sitter_containerfile::HIGHLIGHTS_QUERY.into(),
+            outline: "(from_instruction (image_spec) @name) @class".into(),
+            line_comment: Some("#"),
+            indent: 4,
+            icon: Some(icon!("docker")),
+            ..Language::default()
+        },
+        Language {
+            id: "terraform",
+            name: "Terraform",
+            extensions: &["tf", "tfvars", "hcl"],
+            grammar: Some(tree_sitter_hcl::LANGUAGE.into()),
+            highlights: HCL.into(),
+            outline: "(block (identifier) (string_lit) @name) @class".into(),
+            folds: &["block", "object", "tuple", "comment"],
+            line_comment: Some("#"),
+            indent: 2,
+            icon: Some(icon!("config")),
+            ..Language::default()
+        },
+        Language {
+            id: "http",
+            name: "HTTP requests",
+            extensions: &["http", "rest"],
+            lexer: Some(lexers::http),
+            line_comment: Some("#"),
+            indent: 2,
+            keywords: &[
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE",
+                "HEAD",
+                "OPTIONS",
+                "Accept",
+                "Authorization",
+                "Bearer",
+                "Content-Type",
+                "application/json",
+            ],
+            icon: Some(icon!("http")),
             ..Language::default()
         },
     ]
@@ -406,11 +643,12 @@ pub fn register(r: &mut Registry) {
             icon!("docker"),
         ),
         named(&[".editorconfig"], icon!("editorconfig")),
-        FileType {
-            extensions: &["graphql", "gql"],
-            file_names: &[],
-            icon: icon!("graphql"),
-        },
+        named(&["angular.json"], icon!("angular")),
+        named(
+            &["tailwind.config.js", "tailwind.config.ts", "tailwind.config.mjs"],
+            icon!("tailwind"),
+        ),
+        named(&["deno.json", "deno.jsonc"], icon!("deno")),
     ]);
     // For menus and lists, by name.
     for i in [
@@ -420,6 +658,16 @@ pub fn register(r: &mut Registry) {
         icon!("typescript"),
         icon!("javascript"),
         icon!("vite"),
+        icon!("vue"),
+        icon!("svelte"),
+        icon!("astro"),
+        icon!("nextjs"),
+        icon!("angular"),
+        icon!("tailwind"),
+        icon!("deno"),
+        icon!("http"),
+        icon!("nuxt"),
+        icon!("expo"),
     ] {
         icons::add(i.key, i.light, i.dark);
     }
@@ -482,8 +730,54 @@ mod tests {
         let page = "<html><style>p { color: red }</style><script>const a = 1;</script></html>";
         assert_eq!(token_of(&s, "html", page, "const"), Token::Keyword);
         assert_eq!(token_of(&s, "html", page, "color"), Token::Property);
-        let vue = "<script lang=\"ts\">let a: string;</script>";
-        assert_eq!(token_of(&s, "vue", vue, "let"), Token::Keyword);
+        let vue = "<script lang=\"ts\">let a: string;</script>\n<template><p :id=\"typeof b\" v-if=\"c\">{{ d ?? 12 }}</p></template>\n<style>q { color: red }</style>";
+        for (word, token) in [
+            ("let", Token::Keyword),
+            ("string", Token::Type),
+            ("typeof", Token::Keyword),
+            ("v-if", Token::Keyword),
+            ("12", Token::Number),
+            ("color", Token::Property),
+        ] {
+            assert_eq!(token_of(&s, "vue", vue, word), token, "vue {word}");
+        }
+        let svelte = "<script>const a = 1;</script>\n{#if a > 12}<b class=\"x\">{typeof a}</b>{/if}\n<style>q { color: red }</style>";
+        for (word, token) in [
+            ("const", Token::Keyword),
+            ("if", Token::Keyword),
+            ("12", Token::Number),
+            ("typeof", Token::Keyword),
+            ("color", Token::Property),
+        ] {
+            assert_eq!(token_of(&s, "svelte", svelte, word), token, "svelte {word}");
+        }
+        let astro = "---\nconst a = 1;\n---\n<p title={typeof a}>{a ?? 12}</p>\n<style>q { color: red }</style>";
+        for (word, token) in [
+            ("const", Token::Keyword),
+            ("typeof", Token::Keyword),
+            ("12", Token::Number),
+            ("color", Token::Property),
+        ] {
+            assert_eq!(token_of(&s, "astro", astro, word), token, "astro {word}");
+        }
+    }
+
+    #[test]
+    fn other_files_of_a_web_project_have_colours() {
+        let s = syntaxes();
+        let gql = "type A { n: Int! }\nquery Q($i: ID) { user(id: $i) { name } }";
+        assert_eq!(token_of(&s, "graphql", gql, "type"), Token::Keyword);
+        assert_eq!(token_of(&s, "graphql", gql, "Int"), Token::Type);
+        assert_eq!(token_of(&s, "graphql", gql, "name"), Token::Property);
+        let docker = "FROM node:24 AS base\nRUN echo \"x\"\n";
+        assert_eq!(token_of(&s, "dockerfile", docker, "FROM"), Token::Keyword);
+        let tf = "resource \"aws_vpc\" \"main\" {\n  cidr = \"10.0\"\n  on = true\n}\n";
+        assert_eq!(token_of(&s, "terraform", tf, "resource"), Token::Keyword);
+        assert_eq!(token_of(&s, "terraform", tf, "cidr"), Token::Property);
+        assert_eq!(token_of(&s, "terraform", tf, "true"), Token::Keyword);
+        let xml = "<?xml version=\"1.0\"?>\n<a id=\"q\"><!-- n --><b/></a>";
+        assert_eq!(token_of(&s, "xml", xml, "id"), Token::Attribute);
+        assert_eq!(token_of(&s, "xml", xml, "\"q"), Token::String);
     }
 
     #[test]

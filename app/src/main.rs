@@ -22,7 +22,10 @@ fn main() {
         accent: Color32::from_rgb(0x5b, 0x7b, 0xff),
         tile: include_bytes!("../../brand/web.svg"),
         tile_small: include_bytes!("../../brand/web-small.svg"),
-        plugins: vec![Box::new(daedalus_plugin_web::Web)],
+        plugins: vec![
+            Box::new(daedalus_plugin_web::Web),
+            Box::new(daedalus_plugin_database::Database),
+        ],
     };
     if let Err(e) = daedalus_ui::launch(product) {
         eprintln!("Daedalus Web did not start: {e}");

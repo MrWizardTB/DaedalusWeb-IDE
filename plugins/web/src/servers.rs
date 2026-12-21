@@ -2,9 +2,12 @@
 //! ones on the PATH are used.
 
 use std::path::Path;
+use std::time::Duration;
 
 use daedalus_ui::platform::env::Env;
-use daedalus_ui::platform::ext::{Launch, ServerSpec};
+use daedalus_ui::platform::ext::{Formatter, Launch, Relay, ServerSpec};
+use daedalus_ui::platform::process;
+use daedalus_ui::platform::project::Project;
 use serde_json::{Value, json};
 
 /// Node.js: the user's own first, then the one that comes with the IDE.
@@ -13,21 +16,50 @@ pub fn node(env: &Env) -> Option<std::path::PathBuf> {
         .or_else(|| env.bundled(if cfg!(windows) { "node/node.exe" } else { "node/node" }))
 }
 
-fn launch(env: &Env, script: &str, name: &str) -> Option<Launch> {
-    // With the IDE's own Node, so its servers do not depend on the user's.
-    let own = env.bundled(if cfg!(windows) { "node/node.exe" } else { "node/node" });
-    if let (Some(js), Some(node)) = (
-        env.bundled(&format!("node_modules/{script}")),
-        own.or_else(|| env.find("node")),
-    ) {
-        return Some(Launch::new(node, &[&js.to_string_lossy(), "--stdio"]));
-    }
-    env.find(name).map(|p| Launch::new(p, &["--stdio"]))
+/// The IDE's own Node, so its servers do not depend on the user's.
+fn own_node(env: &Env) -> Option<std::path::PathBuf> {
+    env.bundled(if cfg!(windows) { "node/node.exe" } else { "node/node" })
+        .or_else(|| env.find("node"))
 }
 
-const MISSING: &str = "It comes with the installed IDE. In a build from source, install it with npm: typescript, typescript-language-server and vscode-langservers-extracted.";
+/// A server that came with the IDE, or the program of that name.
+fn launch(env: &Env, script: &str, name: &str, args: &[&str]) -> Option<Launch> {
+    if let (Some(js), Some(node)) = (env.bundled(&format!("node_modules/{script}")), own_node(env)) {
+        let mut l = Launch::new(node, &[&js.to_string_lossy()]);
+        l.args.extend(args.iter().map(|a| (*a).to_string()));
+        return Some(l);
+    }
+    env.find(name).map(|p| Launch::new(p, args))
+}
 
-fn typescript_options(env: &Env, _: &Path) -> Value {
+/// A helper script of the IDE.
+pub fn tool(env: &Env, name: &str, args: &[&str]) -> Result<Launch, String> {
+    let js = env.bundled(&format!("tools/{name}"));
+    let (Some(js), Some(node)) = (js, own_node(env)) else {
+        return Err("This part comes with the installed IDE. In a build from source, run scripts/bundle first.".into());
+    };
+    let mut l = Launch::new(node, &["--no-warnings", &js.to_string_lossy()]);
+    l.args.extend(args.iter().map(|a| (*a).to_string()));
+    Ok(l)
+}
+
+/// Does `package.json` name one of these packages?
+pub fn uses(p: &Project, names: &[&str]) -> bool {
+    let m = crate::runs::manifest(p).unwrap_or_default();
+    names.iter().any(|n| {
+        ["dependencies", "devDependencies", "peerDependencies"]
+            .iter()
+            .any(|k| !m[*k][*n].is_null())
+    })
+}
+
+pub fn is_deno(p: &Project) -> bool {
+    p.has("deno.json") || p.has("deno.jsonc")
+}
+
+const MISSING: &str = "It comes with the installed IDE. In a build from source, run scripts/bundle first.";
+
+fn typescript_options(env: &Env, root: &Path) -> Value {
     let hints = json!({
         "includeInlayParameterNameHints": "literals",
         "includeInlayFunctionParameterTypeHints": true,
@@ -40,6 +72,21 @@ fn typescript_options(env: &Env, _: &Path) -> Value {
         "includeCompletionsWithInsertText": true,
     });
     let mut o = json!({"preferences": hints, "disableAutomaticTypingAcquisition": true});
+    // So that TypeScript knows what comes out of the files of a framework.
+    if let (Some(lib), Ok(p)) = (
+        env.bundled("node_modules")
+            .and_then(|m| Some(m.parent()?.to_path_buf())),
+        Project::open(root),
+    ) {
+        let mut plugins = vec![json!({"name": "@vue/typescript-plugin", "location": lib, "languages": ["vue"]})];
+        if uses(&p, &["svelte"]) {
+            plugins.push(json!({"name": "typescript-svelte-plugin", "location": lib}));
+        }
+        if uses(&p, &["astro"]) {
+            plugins.push(json!({"name": "@astrojs/ts-plugin", "location": lib}));
+        }
+        o["plugins"] = json!(plugins);
+    }
     // The compiler of the IDE, not one that lies in the opened project.
     let own = env
         .bundled("node_modules/typescript/lib/tsserver.js")
@@ -58,6 +105,14 @@ fn typescript_options(env: &Env, _: &Path) -> Value {
     o
 }
 
+/// The folder of the compiler, for servers that load it themselves.
+fn compiler(env: &Env, _: &Path) -> Value {
+    match env.bundled("node_modules/typescript/lib") {
+        Some(p) => json!({"typescript": {"tsdk": p}}),
+        None => json!({}),
+    }
+}
+
 fn formatter(_: &Env, _: &Path) -> Value {
     json!({"provideFormatter": true, "embeddedLanguages": {"css": true, "javascript": true}})
 }
@@ -72,68 +127,356 @@ fn settings(section: &str) -> Value {
     }
 }
 
+fn tailwind(section: &str) -> Value {
+    match section {
+        "tailwindCSS" => json!({
+            "validate": true, "emmetCompletions": false, "colorDecorators": true, "suggestions": true,
+            "classAttributes": ["class", "className", "ngClass", "class:list"],
+            "files": {"exclude": ["**/.git/**", "**/node_modules/**"]},
+            "lint": {"cssConflict": "warning", "invalidApply": "error", "invalidScreen": "error", "invalidVariant": "error",
+                     "invalidConfigPath": "error", "invalidTailwindDirective": "error", "recommendedVariantOrder": "warning"},
+        }),
+        "editor" => json!({"tabSize": 2}),
+        _ => Value::Null,
+    }
+}
+
+/// Nothing is fetched from the web: only the schemas of the project count.
+fn yaml(section: &str) -> Value {
+    match section {
+        "yaml" => json!({"validate": true, "hover": true, "completion": true,
+                         "format": {"enable": true}, "schemaStore": {"enable": false, "url": ""}}),
+        _ => Value::Null,
+    }
+}
+
+/// ESLint wants one object for each file, whatever section it names.
+fn eslint(_: &str) -> Value {
+    json!({
+        "validate": "on", "run": "onType", "quiet": false, "onIgnoredFiles": "off", "options": {},
+        "rulesCustomizations": [], "problems": {"shortenToSingleLine": false}, "nodePath": null,
+        "packageManager": "npm", "useESLintClass": true, "experimental": {}, "format": false,
+        "workingDirectory": {"mode": "auto"}, "codeActionOnSave": {"enable": false, "mode": "all"},
+        "codeAction": {"disableRuleComment": {"enable": true, "location": "separateLine", "commentStyle": "line"},
+                       "showDocumentation": {"enable": false}},
+    })
+}
+
+const ESLINT_FILES: [&str; 9] = [
+    "eslint.config.js",
+    "eslint.config.mjs",
+    "eslint.config.cjs",
+    "eslint.config.ts",
+    ".eslintrc",
+    ".eslintrc.js",
+    ".eslintrc.cjs",
+    ".eslintrc.json",
+    ".eslintrc.yml",
+];
+
+const PRETTIER_FILES: [&str; 12] = [
+    ".prettierrc",
+    ".prettierrc.json",
+    ".prettierrc.yml",
+    ".prettierrc.yaml",
+    ".prettierrc.toml",
+    ".prettierrc.js",
+    ".prettierrc.cjs",
+    ".prettierrc.mjs",
+    ".prettierrc.ts",
+    "prettier.config.js",
+    "prettier.config.mjs",
+    "prettier.config.cjs",
+];
+
+pub fn formatters() -> Vec<Formatter> {
+    vec![Formatter {
+        name: "Prettier",
+        languages: &[
+            "javascript",
+            "javascriptreact",
+            "typescript",
+            "typescriptreact",
+            "vue",
+            "svelte",
+            "astro",
+            "html",
+            "css",
+            "scss",
+            "less",
+            "json",
+            "markdown",
+            "yaml",
+            "graphql",
+        ],
+        // A project that uses it wants it everywhere; others only where
+        // nothing else can format.
+        wanted: |p, server| !server || uses(p, &["prettier"]) || PRETTIER_FILES.iter().any(|f| p.has(f)),
+        run: |env, project, path, text| {
+            let root = project.root.to_string_lossy();
+            let l = tool(env, "format.mjs", &[&path.to_string_lossy(), &root])?;
+            process::output_of(env, &l, &project.root, Some(text.into()), Duration::from_secs(30))
+                .map_err(|e| e.trim().to_string())
+        },
+    }]
+}
+
+const SCRIPTS: &[&str] = &["javascript", "javascriptreact", "typescript", "typescriptreact"];
+
 pub fn all() -> Vec<ServerSpec> {
-    let none = |_: &str| Value::Null;
+    let base = || ServerSpec {
+        missing: MISSING,
+        ..ServerSpec::default()
+    };
+    let extracted = |id, name, languages, launch| ServerSpec {
+        id,
+        name,
+        languages,
+        launch,
+        options: formatter,
+        settings,
+        ..base()
+    };
     vec![
+        // The frameworks first: for their own files they know more.
+        ServerSpec {
+            id: "vue",
+            name: "Vue",
+            languages: &["vue"],
+            launch: |e| {
+                let name = "vue-language-server";
+                launch(e, "@vue/language-server/bin/vue-language-server.js", name, &["--stdio"])
+            },
+            options: compiler,
+            relay: Some(Relay {
+                ask: "tsserver/request",
+                server: "typescript",
+                command: "typescript.tsserverRequest",
+                reply: "tsserver/response",
+            }),
+            ..base()
+        },
+        ServerSpec {
+            id: "svelte",
+            name: "Svelte",
+            languages: &["svelte"],
+            launch: |e| launch(e, "svelte-language-server/bin/server.js", "svelteserver", &["--stdio"]),
+            ..base()
+        },
+        ServerSpec {
+            id: "astro",
+            name: "Astro",
+            languages: &["astro"],
+            launch: |e| {
+                launch(
+                    e,
+                    "@astrojs/language-server/bin/nodeServer.js",
+                    "astro-ls",
+                    &["--stdio"],
+                )
+            },
+            options: compiler,
+            ..base()
+        },
+        ServerSpec {
+            id: "angular",
+            name: "Angular",
+            languages: &["html", "typescript"],
+            launch: |e| {
+                let lib = e.bundled("node_modules")?;
+                let lib = lib.to_string_lossy();
+                let args = ["--stdio", "--tsProbeLocations", &lib, "--ngProbeLocations", &lib];
+                launch(e, "@angular/language-server/bin/ngserver", "ngserver", &args)
+            },
+            wanted: |p| uses(p, &["@angular/core"]) && p.has("node_modules/@angular/core"),
+            ..base()
+        },
         ServerSpec {
             id: "typescript",
             name: "TypeScript",
-            languages: &["javascript", "javascriptreact", "typescript", "typescriptreact"],
+            languages: &["javascript", "javascriptreact", "typescript", "typescriptreact", "vue"],
             launch: |e| {
-                launch(
-                    e,
-                    "typescript-language-server/lib/cli.mjs",
-                    "typescript-language-server",
-                )
+                let name = "typescript-language-server";
+                launch(e, "typescript-language-server/lib/cli.mjs", name, &["--stdio"])
             },
             options: typescript_options,
-            settings: none,
-            missing: MISSING,
+            wanted: |p| !is_deno(p),
+            ..base()
         },
         ServerSpec {
-            id: "html",
-            name: "HTML",
-            languages: &["html"],
+            id: "deno",
+            name: "Deno",
+            languages: SCRIPTS,
+            launch: |e| e.find("deno").map(|p| Launch::new(p, &["lsp"])),
+            options: |_, _| json!({"enable": true, "lint": true}),
+            settings: |s| {
+                if s == "deno" {
+                    json!({"enable": true, "lint": true})
+                } else {
+                    Value::Null
+                }
+            },
+            wanted: is_deno,
+            missing: "This project uses Deno. Install it from deno.com, then start the IDE again.",
+            ..base()
+        },
+        extracted("html", "HTML", &["html"], |e| {
+            let name = "vscode-html-language-server";
+            launch(
+                e,
+                "vscode-langservers-extracted/bin/vscode-html-language-server",
+                name,
+                &["--stdio"],
+            )
+        }),
+        extracted("css", "CSS", &["css", "scss", "less"], |e| {
+            let name = "vscode-css-language-server";
+            launch(
+                e,
+                "vscode-langservers-extracted/bin/vscode-css-language-server",
+                name,
+                &["--stdio"],
+            )
+        }),
+        extracted("json", "JSON", &["json"], |e| {
+            let name = "vscode-json-language-server";
+            launch(
+                e,
+                "vscode-langservers-extracted/bin/vscode-json-language-server",
+                name,
+                &["--stdio"],
+            )
+        }),
+        ServerSpec {
+            id: "tailwind",
+            name: "Tailwind CSS",
+            languages: &[
+                "html",
+                "css",
+                "scss",
+                "less",
+                "vue",
+                "svelte",
+                "astro",
+                "javascriptreact",
+                "typescriptreact",
+                "javascript",
+                "typescript",
+            ],
             launch: |e| {
+                let name = "tailwindcss-language-server";
                 launch(
                     e,
-                    "vscode-langservers-extracted/bin/vscode-html-language-server",
-                    "vscode-html-language-server",
+                    "@tailwindcss/language-server/bin/tailwindcss-language-server",
+                    name,
+                    &["--stdio"],
                 )
             },
-            options: formatter,
-            settings,
-            missing: MISSING,
+            settings: tailwind,
+            wanted: |p| uses(p, &["tailwindcss"]),
+            ..base()
         },
         ServerSpec {
-            id: "css",
-            name: "CSS",
-            languages: &["css", "scss", "less"],
+            id: "eslint",
+            name: "ESLint",
+            languages: &[
+                "javascript",
+                "javascriptreact",
+                "typescript",
+                "typescriptreact",
+                "vue",
+                "svelte",
+                "astro",
+            ],
             launch: |e| {
+                let name = "vscode-eslint-language-server";
                 launch(
                     e,
-                    "vscode-langservers-extracted/bin/vscode-css-language-server",
-                    "vscode-css-language-server",
+                    "vscode-langservers-extracted/bin/vscode-eslint-language-server",
+                    name,
+                    &["--stdio"],
                 )
             },
-            options: formatter,
-            settings,
-            missing: MISSING,
+            settings: eslint,
+            // It loads the ESLint of the project; the IDE has none.
+            wanted: |p| p.has("node_modules/eslint") && ESLINT_FILES.iter().any(|f| p.has(f)),
+            // The project was trusted before any server started.
+            answer: |method, _| (method == "eslint/confirmESLintExecution").then(|| json!(4)),
+            ..base()
         },
         ServerSpec {
-            id: "json",
-            name: "JSON",
-            languages: &["json"],
+            id: "yaml",
+            name: "YAML",
+            languages: &["yaml"],
             launch: |e| {
+                let name = "yaml-language-server";
+                launch(e, "yaml-language-server/bin/yaml-language-server", name, &["--stdio"])
+            },
+            settings: yaml,
+            ..base()
+        },
+        ServerSpec {
+            id: "shell",
+            name: "Shell",
+            languages: &["shellscript"],
+            launch: |e| launch(e, "bash-language-server/out/cli.js", "bash-language-server", &["start"]),
+            ..base()
+        },
+        ServerSpec {
+            id: "docker",
+            name: "Dockerfile",
+            languages: &["dockerfile"],
+            launch: |e| {
+                let name = "docker-langserver";
                 launch(
                     e,
-                    "vscode-langservers-extracted/bin/vscode-json-language-server",
-                    "vscode-json-language-server",
+                    "dockerfile-language-server-nodejs/bin/docker-langserver",
+                    name,
+                    &["--stdio"],
                 )
             },
-            options: formatter,
-            settings,
-            missing: MISSING,
+            ..base()
+        },
+        ServerSpec {
+            id: "graphql",
+            name: "GraphQL",
+            languages: &["graphql"],
+            launch: |e| {
+                let args = ["server", "-m", "stream"];
+                launch(e, "graphql-language-service-cli/bin/graphql.js", "graphql-lsp", &args)
+            },
+            // Without a schema it has nothing to say.
+            wanted: |p| {
+                let names = [
+                    ".graphqlrc",
+                    ".graphqlrc.yml",
+                    ".graphqlrc.yaml",
+                    ".graphqlrc.json",
+                    ".graphqlrc.js",
+                    ".graphqlrc.ts",
+                ];
+                let more = [
+                    "graphql.config.js",
+                    "graphql.config.ts",
+                    "graphql.config.json",
+                    "graphql.config.yml",
+                ];
+                names.iter().chain(&more).any(|f| p.has(f))
+            },
+            ..base()
+        },
+        ServerSpec {
+            id: "terraform",
+            name: "Terraform",
+            languages: &["terraform"],
+            launch: |e| e.find("terraform-ls").map(|p| Launch::new(p, &["serve"])),
+            // Only for those who installed it: it is no part of the web.
+            wanted: |_| {
+                std::env::var_os("PATH")
+                    .is_some_and(|p| std::env::split_paths(&p).any(|d| d.join("terraform-ls").is_file()))
+            },
+            missing: "Install terraform-ls from HashiCorp for code help in Terraform files.",
+            ..base()
         },
     ]
 }

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Gathers what the IDE brings along in ../.build/lib, from the exact versions
+# in packaging/servers: Node.js, language servers, Prettier, database drivers.
+# A build from source uses it with: DAEDALUS_BUNDLED=../.build/lib
+set -euo pipefail
+cd "$(dirname "$0")/.."
+from=$PWD/packaging/servers build=$(cd ../.build && pwd)
+node=${NODE:-$(readlink -f "$(command -v node || echo "$HOME/.n/bin/node")")}
+mkdir -p "$build/servers" "$build/lib/node"
+if ! cmp -s "$from/package-lock.json" "$build/servers/package-lock.json" || [ ! -d "$build/servers/node_modules" ]; then
+  cp "$from"/package*.json "$build/servers/"
+  # No script of a package runs, here or on the user's computer.
+  (cd "$build/servers" && PATH="$(dirname "$node"):$PATH" npm ci --ignore-scripts --no-audit --no-fund)
+fi
+ln -sfn "$build/servers/node_modules" "$build/lib/node_modules"
+# Copied, not linked: Node looks for packages beside the real file.
+rm -rf "$build/lib/tools"
+cp -r tools "$build/lib/tools"
+ln -sf "$node" "$build/lib/node/node"
+echo '# For builds from source.' >"$build/lib/bundled.toml"

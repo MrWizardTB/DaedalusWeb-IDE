@@ -1,32 +1,34 @@
 #!/usr/bin/env bash
 # Makes dist/daedalus-web-VERSION-linux-x64.tar.gz and .deb from the release
-# build. Node.js and the language servers are copied from this computer:
-#   NODE=…/versions/node/X   MODULES=…/lib/node_modules
+# build. scripts/bundle brings Node.js, the language servers and the database
+# drivers; NODE_LICENSE names the licence file of that Node.js if it is not
+# beside it. Older packages are in releases/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-MODULES=${MODULES:-$HOME/.n/lib/node_modules}
-NODE=${NODE:-$HOME/.n/n/versions/node/$("$HOME/.n/bin/node" --version | tr -d v)}
+lib=../.build/lib
+scripts/bundle
+node=$(readlink -f "$lib/node/node")
 program=../.build/release/daedalus-web
 [ -x "$program" ] || { echo "First: scripts/cargo-safe build --release" >&2; exit 1; }
 
 app=dist/daedalus-web
 rm -rf dist; mkdir -p "$app/bin" "$app/lib/node" "$app/lib/node_modules" "$app/share" "$app/licenses"
 cp "$program" "$app/bin/"
-cp "$NODE/bin/node" "$app/lib/node/node"
-cp "$NODE/LICENSE" "$app/licenses/nodejs.txt"
-for m in typescript typescript-language-server vscode-langservers-extracted; do
-  cp -r "$MODULES/$m" "$app/lib/node_modules/"
-done
-cp LICENSE-APACHE LICENSE-MIT "$app/licenses/"
+cp "$node" "$app/lib/node/node"
+cp "${NODE_LICENSE:-$(dirname "$node")/../LICENSE}" "$app/licenses/nodejs.txt"
+# Without what only helps to debug them, and what runs on other computers.
+tar -C "$lib/node_modules" --exclude='*.map' --exclude='.bin' --exclude='.package-lock.json' --exclude='.github' \
+  --exclude='*-win32-*.node' --exclude='*-darwin-*.node' --exclude='*-linux-arm64.node' -c . | tar -C "$app/lib/node_modules" -x
+cp -r tools "$app/lib/tools"
+cp LICENSE "$app/licenses/daedalus-web.txt"
+packaging/licenses "$app/lib/node_modules" "$app/licenses/others.txt"
 cp ../DaedalusPlatform/assets/fonts/*.txt "$app/licenses/"
 v() { sed -n 's/^ *"version": "\(.*\)".*/\1/p' "$app/lib/node_modules/$1/package.json" | head -1; }
 cat >"$app/lib/bundled.toml" <<T
 # What comes with the IDE. It looks for this file to find the folder.
 node = "$("$app/lib/node/node" --version | tr -d v)"
-typescript = "$(v typescript)"
-typescript-language-server = "$(v typescript-language-server)"
-vscode-langservers-extracted = "$(v vscode-langservers-extracted)"
+$(sed -n 's/^    "\(.*\)": "\([0-9].*\)",\{0,1\}$/\1/p' packaging/servers/package.json | while read -r m; do echo "\"$m\" = \"$(v "$m")\""; done)
 T
 cp brand/web.svg "$app/share/daedalus-web.svg"
 cat >"$app/share/daedalus-web.desktop" <<T
