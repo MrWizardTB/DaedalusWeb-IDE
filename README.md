@@ -13,10 +13,11 @@ never will be, is in [docs/scope.md](docs/scope.md); what is new in
   and rename see all files when there is a `tsconfig.json` or `jsconfig.json`.
 - **Formatting** with Prettier, the project's own if it has one.
 - **Databases**: tables, queries with completion, results as CSV or JSON, for PostgreSQL,
-  MySQL, SQLite, MongoDB, Redis, Oracle and Azure SQL.
+  MySQL, SQLite, MongoDB and Redis. Oracle and Azure SQL are there too, but not yet tried
+  with a real server.
 - **HTTP requests** from `.http` files, with Ctrl+Enter.
-- **Running**: scripts of `package.json`, files, tests (Node.js, Vitest, Jest, Playwright),
-  and a debugger for Node.js. Pages open in your browser and follow every save.
+- **Running**: scripts of `package.json`, files, tests (Node.js; Vitest, Jest and
+  Playwright are not tried yet), and a debugger for Node.js. Pages open in your browser and follow every save.
 - **Git**: changes, differences, commit, push, branches, log, stash, who wrote a line.
 - Local history, TODO list, Markdown preview, terminal, search everywhere (Shift Shift),
   14 starters, dark and light. The shortcuts are the ones of IntelliJ IDEA.

@@ -18,6 +18,8 @@
 | SQL and PostgreSQL, MySQL, MongoDB, Redis | connections, queries, results | yes |
 | SQLite | the same | yes |
 | Oracle, Azure SQL | the same | **no**: only that the driver starts and reports a missing server |
+| Tests with Node.js | run a file | yes |
+| Tests with Vitest, Jest, Playwright | run a file | **no** |
 | GraphQL, Dockerfile | code help | yes |
 | PostCSS | as CSS | no |
 | Terraform | colours; code help if you install `terraform-ls` | colours only |
