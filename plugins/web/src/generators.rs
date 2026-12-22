@@ -159,10 +159,11 @@ pub fn all() -> Vec<Generator> {
         Generator {
             id: "vite",
             name: "Vite",
-            description: "A page or app with React, Vue, Svelte, Solid, Preact, Lit, or plain TypeScript: it asks which.",
+            description: "A page or app made with Vite.",
             icon: "vite",
             site: "https://vite.dev/guide/",
             command: |m, _| create(m, "vite", &[]),
+            starter: Some(crate::starters::vite()),
         },
         Generator {
             id: "nextjs",
@@ -171,6 +172,7 @@ pub fn all() -> Vec<Generator> {
             icon: "nextjs",
             site: "https://nextjs.org/docs/app/getting-started/installation",
             command: |m, _| create(m, "next-app", &[]),
+            starter: None,
         },
         Generator {
             id: "nuxt",
@@ -180,6 +182,7 @@ pub fn all() -> Vec<Generator> {
             site: "https://nuxt.com/docs/getting-started/installation",
             // The folder is new and empty, but it exists: Nuxt wants to be told it may use it.
             command: |m, _| create(m, "nuxt", &["--force"]),
+            starter: None,
         },
         Generator {
             id: "sveltekit",
@@ -188,6 +191,7 @@ pub fn all() -> Vec<Generator> {
             icon: "svelte",
             site: "https://svelte.dev/docs/kit/creating-a-project",
             command: |m, _| exec(m, "sv", &["create", "."]),
+            starter: None,
         },
         Generator {
             id: "astro",
@@ -196,6 +200,7 @@ pub fn all() -> Vec<Generator> {
             icon: "astro",
             site: "https://docs.astro.build/en/install-and-setup/",
             command: |m, _| create(m, "astro", &[]),
+            starter: None,
         },
         Generator {
             id: "angular",
@@ -210,6 +215,7 @@ pub fn all() -> Vec<Generator> {
                 }
                 Some(args)
             },
+            starter: None,
         },
         Generator {
             id: "vue",
@@ -218,6 +224,7 @@ pub fn all() -> Vec<Generator> {
             icon: "vue",
             site: "https://vuejs.org/guide/quick-start.html",
             command: |m, _| create(m, "vue", &[]),
+            starter: None,
         },
         Generator {
             id: "react-router",
@@ -226,6 +233,7 @@ pub fn all() -> Vec<Generator> {
             icon: "react",
             site: "https://reactrouter.com/start/framework/installation",
             command: |m, _| create(m, "react-router", &[]),
+            starter: None,
         },
         Generator {
             id: "expo",
@@ -234,6 +242,7 @@ pub fn all() -> Vec<Generator> {
             icon: "expo",
             site: "https://docs.expo.dev/get-started/create-a-project/",
             command: |m, _| create(m, "expo-app", &[]),
+            starter: None,
         },
         Generator {
             id: "solid",
@@ -242,14 +251,16 @@ pub fn all() -> Vec<Generator> {
             icon: "javascript",
             site: "https://docs.solidjs.com/quick-start",
             command: |m, _| create(m, "solid", &[]),
+            starter: None,
         },
         Generator {
             id: "express",
             name: "Express",
-            description: "A Node.js server with Express: routes, pages in Pug and a public folder. Run npm install after it.",
+            description: "A Node.js server with Express.",
             icon: "nodejs",
             site: "https://expressjs.com/en/starter/generator.html",
             command: |m, _| exec(m, "express-generator", &["--view=pug", "."]),
+            starter: Some(crate::starters::express()),
         },
     ]
 }

@@ -15,6 +15,7 @@ mod page;
 mod runs;
 pub mod servers;
 mod snippets;
+mod starters;
 
 use daedalus_ui::ext::{Extensions, Plugin, Preview};
 

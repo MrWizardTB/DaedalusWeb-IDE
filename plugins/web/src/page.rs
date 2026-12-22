@@ -15,7 +15,7 @@ pub fn templates() -> Vec<Template> {
 }
 
 /// Text that is safe inside HTML, also in an attribute.
-fn escape(s: &str) -> String {
+pub(crate) fn escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
         match c {
