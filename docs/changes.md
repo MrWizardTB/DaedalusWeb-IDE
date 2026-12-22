@@ -44,8 +44,14 @@
   outline), all brought along with the IDE. PostCSS files get the CSS server.
 - The branch popup has a search field (Enter switches to the first branch that fits),
   and groups its branches as Local and Remote.
-- Settings has a search field over its pages, the page name over the page, and
-  Cancel, Apply and OK; Cancel and Escape put back what was there.
+- Settings lists its pages in groups as WebStorm does (Appearance & Behavior, Keymap,
+  Editor, Plugins, Version Control, Languages & Frameworks, Tools), shows where the page
+  is over it ("Editor › Font"), and marks the words of the search in the settings that
+  have them; Keymap lists the actions that have them. New pages: Font, with the code as
+  it will look; Git, with the name and e-mail of your commits (written to Git's own
+  settings on OK or Apply, never on Cancel); Node.js, with where Node.js and each
+  package manager come from and the one New Project offers first. Cancel, Apply and
+  OK; Cancel and Escape put back what was there.
 - Search Everywhere looks like WebStorm's: tabs as words with a line under the chosen one,
   the folder after the file name, and the full path of the chosen file under the list.
   Project symbols get the icon of their kind, and the selection stays put while answers arrive.

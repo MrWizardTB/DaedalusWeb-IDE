@@ -38,6 +38,7 @@ impl Plugin for Web {
         x.core.run_types.extend(runs::all());
         x.core.generators.extend(generators::all());
         x.core.package_managers.extend(generators::managers());
+        x.settings.push(generators::settings_page());
         x.core.generated_dirs.extend([
             "node_modules",
             "dist",

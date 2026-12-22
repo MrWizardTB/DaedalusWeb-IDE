@@ -2,7 +2,17 @@
 //! to start one, run in the Terminal so it can ask its questions. The IDE writes
 //! no project of its own besides the empty one.
 
+use std::path::PathBuf;
+
+use daedalus_ui::dialogs::{choice, name_label};
+use daedalus_ui::egui::{self, RichText, Ui};
+use daedalus_ui::ext::SettingsPage;
+use daedalus_ui::ide::Ide;
+use daedalus_ui::platform::env::Env;
 use daedalus_ui::platform::ext::{Generator, PackageManager};
+use daedalus_ui::theme;
+
+use crate::servers;
 
 pub fn managers() -> Vec<PackageManager> {
     vec![
@@ -32,6 +42,74 @@ pub fn managers() -> Vec<PackageManager> {
             get: "Install it from deno.com",
         },
     ]
+}
+
+/// Languages & Frameworks › Node.js: where Node.js and each package manager come
+/// from, and the one New Project offers first.
+pub fn settings_page() -> SettingsPage {
+    SettingsPage {
+        group: "Languages & Frameworks",
+        name: "Node.js",
+        words: "node nodejs npm npx pnpm yarn bun deno package manager new project",
+        ui: node_page,
+    }
+}
+
+/// Where a program comes from, in words.
+fn found(env: &Env, at: Option<PathBuf>) -> Option<String> {
+    let at = at?;
+    let ours = env.bundled("").is_some_and(|b| at.starts_with(&b));
+    Some(if ours {
+        "Comes with the IDE".to_string()
+    } else {
+        format!("Found: {}", env.short(&at))
+    })
+}
+
+fn node_page(ui: &mut Ui, ide: &mut Ide) {
+    let p = theme::p();
+    name_label(ui, "Node.js");
+    let node = found(&ide.env, servers::node(&ide.env));
+    ui.label(RichText::new(node.unwrap_or_else(|| "Not installed. Get it from nodejs.org".into())).color(p.dim));
+    ui.add_space(8.0);
+    name_label(ui, "Package manager for new projects");
+    let managers = ide.registry.package_managers.clone();
+    let installed: Vec<Option<String>> = managers
+        .iter()
+        .map(|m| {
+            let at = ide.env.find(m.id);
+            found(&ide.env, at)
+        })
+        .collect();
+    // Empty is the first one installed, as New Project takes it.
+    let mut now: &'static str = managers
+        .iter()
+        .find(|m| m.id == ide.settings.package_manager)
+        .or_else(|| {
+            managers
+                .iter()
+                .zip(&installed)
+                .find(|(_, f)| f.is_some())
+                .map(|(m, _)| m)
+        })
+        .map_or("", |m| m.id);
+    let all: Vec<(&'static str, &str)> = managers.iter().map(|m| (m.id, m.name)).collect();
+    let was = now;
+    choice(ui, &mut now, &all);
+    if now != was {
+        ide.settings.package_manager = now.to_string();
+    }
+    ui.add_space(4.0);
+    for (m, f) in managers.iter().zip(&installed) {
+        ui.horizontal_top(|ui| {
+            let (r, _) = ui.allocate_exact_size(egui::vec2(10.0, 18.0), egui::Sense::hover());
+            ui.painter()
+                .circle_filled(r.center(), 3.5, if f.is_some() { p.green } else { p.faint });
+            ui.label(RichText::new(m.name).color(p.text));
+            let state = f.clone().unwrap_or_else(|| format!("Not installed. {}", m.get));
+            ui.add(egui::Label::new(RichText::new(state).color(p.dim).font(theme::ui(12.5))).wrap());
+        });
+    }
 }
 
 fn strings(a: &[&str]) -> Vec<String> {
