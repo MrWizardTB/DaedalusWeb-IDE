@@ -9,7 +9,7 @@ import json, pathlib, re, subprocess, sys
 modules, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 NAMES = re.compile(r"^(licen[cs]e|copying|notice|copyright|unlicense)", re.I)
 COPYLEFT = re.compile(r"\b(A?GPL|SSPL|BUSL|EUPL|OSL|CC-BY-(NC|SA))", re.I)
-texts, count, wrong = {}, {"Rust crates": 0, "npm packages": 0}, []
+texts, count, wrong = {}, {"Rust crates": 0, "npm packages": 0, "other works": 0}, []
 
 
 def add(kind, name, version, licence, folder):
@@ -48,6 +48,10 @@ for f in sorted(modules.rglob("package.json")):
     if "name" in p and "version" in p:
         old = [x.get("type") for x in p.get("licenses", []) if isinstance(x, dict)]
         add("npm packages", p["name"], p["version"], p.get("license") or " OR ".join(old) or "UNKNOWN", where)
+
+# Works built into the IDE that come from no package: the JSON schemas.
+schemas = pathlib.Path(__file__).resolve().parent.parent / "plugins/web/assets/schemas"
+add("other works", "SchemaStore JSON schemas (package, tsconfig, jsconfig)", "", "Apache-2.0", schemas)
 
 if wrong:
     print("Look at these licences:", *wrong, sep="\n  ")
