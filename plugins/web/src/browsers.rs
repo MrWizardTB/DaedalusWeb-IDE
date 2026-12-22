@@ -148,7 +148,42 @@ fn open(ide: &mut Ide, path: &Path, browser: Option<&Launch>) {
     }
 }
 
+/// The browser's own icon from the system's icon theme, where it has one.
+fn system_icon(b: &Browser) -> Option<PathBuf> {
+    static FOUND: std::sync::OnceLock<Vec<Option<PathBuf>>> = std::sync::OnceLock::new();
+    let all = FOUND.get_or_init(|| {
+        ALL.iter()
+            .map(|b| {
+                let roots = [
+                    "/usr/share/icons/hicolor",
+                    "/var/lib/flatpak/exports/share/icons/hicolor",
+                ];
+                let kinds = [
+                    "scalable/apps/{}.svg",
+                    "64x64/apps/{}.png",
+                    "48x48/apps/{}.png",
+                    "128x128/apps/{}.png",
+                ];
+                b.programs.iter().find_map(|p| {
+                    roots
+                        .iter()
+                        .flat_map(|r| kinds.iter().map(move |k| Path::new(r).join(k.replace("{}", p))))
+                        .chain([PathBuf::from(format!("/usr/share/pixmaps/{p}.png"))])
+                        .find(|f| f.is_file())
+                })
+            })
+            .collect()
+    });
+    let i = ALL.iter().position(|x| x.name == b.name)?;
+    all.get(i)?.clone()
+}
+
 fn badge(ui: &Ui, r: Rect, b: &Browser) {
+    if let Some(t) = system_icon(b).and_then(|f| icons::file_texture(ui.ctx(), &f, 64)) {
+        let uv = Rect::from_min_max(daedalus_ui::egui::pos2(0.0, 0.0), daedalus_ui::egui::pos2(1.0, 1.0));
+        ui.painter().image(t.id(), r, uv, Color32::WHITE);
+        return;
+    }
     let [_, red, g, blue] = b.color.to_be_bytes();
     ui.painter().rect_filled(r, 5.0, Color32::from_rgb(red, g, blue));
     ui.painter().text(
@@ -161,11 +196,13 @@ fn badge(ui: &Ui, r: Rect, b: &Browser) {
 }
 
 fn button(ui: &mut Ui, tip: &str, draw: impl FnOnce(&Ui, Rect)) -> bool {
-    let (r, resp) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::click());
+    let (r, resp) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
     if resp.hovered() {
-        ui.painter().rect_filled(r, 6.0, theme::p().hover);
+        ui.painter().rect_filled(r, theme::R_ROW, theme::p().hover);
+        // Over the editor's text the pointer would stay an I-beam.
+        ui.ctx().set_cursor_icon(daedalus_ui::egui::CursorIcon::Default);
     }
-    draw(ui, Rect::from_center_size(r.center(), vec2(20.0, 20.0)));
+    draw(ui, Rect::from_center_size(r.center(), vec2(16.0, 16.0)));
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, tip));
     resp.on_hover_text(tip).clicked()
 }
@@ -179,7 +216,7 @@ fn buttons(ui: &mut Ui, ide: &mut Ide, path: &Path) -> bool {
         }
     }
     let usual = button(ui, "Open in the usual browser", |ui, r| {
-        icons::mono(ui.painter(), "globe", r.center(), 18.0, theme::p().dim)
+        icons::mono(ui.painter(), "globe", r.center(), 16.0, theme::p().dim)
     });
     if usual {
         open(ide, path, None);
@@ -246,7 +283,7 @@ impl Dialog for Choose {
 pub fn register(x: &mut Extensions) {
     x.corners.push(Corner {
         shows: |ide, path| ide.trusted && path.extension().is_some_and(|e| e != "svg") && is_page(path),
-        width: |ide| (here(&ide.env).len() + 1) as f32 * 30.0,
+        width: |ide| (here(&ide.env).len() + 1) as f32 * 24.0,
         ui: |ui, ide, path| {
             buttons(ui, ide, path);
         },

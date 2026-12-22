@@ -145,22 +145,29 @@ impl ToolWindow for Packages {
             }
         }
         if !self.has_manifest {
-            empty(
-                ui,
-                "This project has no package.json",
-                "It lists the packages a web app is made of.",
-            );
-            ui.add_space(130.0);
-            ui.vertical_centered(|ui| {
-                if button(ui, "Create package.json", Look::Main).clicked() {
-                    let name: String = proj.name.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { '-' }).collect();
-                    let text = format!("{{\n  \"name\": \"{name}\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": {{}}\n}}\n");
+            // The button right under its words, wherever the window's height puts them.
+            {
+                if daedalus_ui::widgets::empty_action(
+                    ui,
+                    "This project has no package.json",
+                    "It lists the packages a web app is made of.",
+                    "Create package.json",
+                ) {
+                    let name: String = proj
+                        .name
+                        .to_lowercase()
+                        .chars()
+                        .map(|c| if c.is_alphanumeric() { c } else { '-' })
+                        .collect();
+                    let text = format!(
+                        "{{\n  \"name\": \"{name}\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": {{}}\n}}\n"
+                    );
                     match project::write_file(&proj.root.join("package.json"), &text) {
                         Ok(()) => ide.files_changed(),
                         Err(e) => ide.note(Tone::Error, "It was not created", &e),
                     }
                 }
-            });
+            }
             return;
         }
         let missing = self.list.iter().filter(|l| l.installed.is_none()).count();
