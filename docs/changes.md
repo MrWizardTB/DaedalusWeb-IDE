@@ -2,6 +2,24 @@
 
 ## 1.0.2
 
+- Steadier scrolling and moving. The editor, the diff, the terminal, the project tree and
+  the database results draw their rows whole pixels apart and scroll by whole pixels, so
+  at any zoom (0.9 too) rows no longer shift by a pixel as they move. A splitter follows
+  the pointer from where it was grabbed. Inlay hints are no longer cleared and drawn
+  again while you scroll. A dialog keeps its top edge where it opened, so choosing in a
+  list does not move it up and down.
+- Plugins can be installed from disk: a folder, a .zip or a .tar.gz with a plugin.toml.
+  An installed plugin brings commands that run in the Terminal (in Tools and Find
+  Action), themes and icon packs; the Plugins window shows its commands before it is
+  installed. Uninstall removes it; plugins that come with the IDE can be turned off. The
+  Plugins window lists Built-in and Installed, and runs a plugin's actions and opens its
+  tool windows. `daedalus-web --plugins web,database`, `--disable-plugin database` and
+  `--list-plugins` choose the plugins for one start.
+- New Project sets up Vite (with TypeScript) and Express itself: it writes the project,
+  makes the Git repository, opens it and installs the packages in the Terminal. "Set up
+  by" can choose the framework's own generator instead, and its command can be copied to
+  run by hand. The other frameworks still use their generator.
+
 - The window's own title bar, as in WebStorm on Linux: the toolbar moves the window, a
   double click fills the screen, and minimize, maximize and close end it. The edges
   resize it. "Use the system title bar" in Settings gives it back to the window manager.
