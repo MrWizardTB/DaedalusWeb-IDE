@@ -164,6 +164,7 @@ pub fn all() -> Vec<Generator> {
             site: "https://vite.dev/guide/",
             command: |m, _| create(m, "vite", &[]),
             starter: Some(crate::starters::vite()),
+            made: "package.json",
         },
         Generator {
             id: "nextjs",
@@ -173,6 +174,7 @@ pub fn all() -> Vec<Generator> {
             site: "https://nextjs.org/docs/app/getting-started/installation",
             command: |m, _| create(m, "next-app", &[]),
             starter: None,
+            made: "package.json",
         },
         Generator {
             id: "nuxt",
@@ -183,6 +185,7 @@ pub fn all() -> Vec<Generator> {
             // The folder is new and empty, but it exists: Nuxt wants to be told it may use it.
             command: |m, _| create(m, "nuxt", &["--force"]),
             starter: None,
+            made: "package.json",
         },
         Generator {
             id: "sveltekit",
@@ -192,6 +195,7 @@ pub fn all() -> Vec<Generator> {
             site: "https://svelte.dev/docs/kit/creating-a-project",
             command: |m, _| exec(m, "sv", &["create", "."]),
             starter: None,
+            made: "package.json",
         },
         Generator {
             id: "astro",
@@ -201,6 +205,7 @@ pub fn all() -> Vec<Generator> {
             site: "https://docs.astro.build/en/install-and-setup/",
             command: |m, _| create(m, "astro", &[]),
             starter: None,
+            made: "package.json",
         },
         Generator {
             id: "angular",
@@ -216,6 +221,7 @@ pub fn all() -> Vec<Generator> {
                 Some(args)
             },
             starter: None,
+            made: "package.json",
         },
         Generator {
             id: "vue",
@@ -225,6 +231,7 @@ pub fn all() -> Vec<Generator> {
             site: "https://vuejs.org/guide/quick-start.html",
             command: |m, _| create(m, "vue", &[]),
             starter: None,
+            made: "package.json",
         },
         Generator {
             id: "react-router",
@@ -234,6 +241,7 @@ pub fn all() -> Vec<Generator> {
             site: "https://reactrouter.com/start/framework/installation",
             command: |m, _| create(m, "react-router", &[]),
             starter: None,
+            made: "package.json",
         },
         Generator {
             id: "expo",
@@ -243,6 +251,7 @@ pub fn all() -> Vec<Generator> {
             site: "https://docs.expo.dev/get-started/create-a-project/",
             command: |m, _| create(m, "expo-app", &[]),
             starter: None,
+            made: "package.json",
         },
         Generator {
             id: "solid",
@@ -252,6 +261,7 @@ pub fn all() -> Vec<Generator> {
             site: "https://docs.solidjs.com/quick-start",
             command: |m, _| create(m, "solid", &[]),
             starter: None,
+            made: "package.json",
         },
         Generator {
             id: "express",
@@ -261,6 +271,7 @@ pub fn all() -> Vec<Generator> {
             site: "https://expressjs.com/en/starter/generator.html",
             command: |m, _| exec(m, "express-generator", &["--view=pug", "."]),
             starter: Some(crate::starters::express()),
+            made: "package.json",
         },
     ]
 }
