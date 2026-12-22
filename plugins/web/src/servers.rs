@@ -317,7 +317,7 @@ pub fn all() -> Vec<ServerSpec> {
                 }
             },
             wanted: is_deno,
-            missing: "This project uses Deno. Install it from deno.com, then start the IDE again.",
+            missing: "Install Deno from deno.com, then start the IDE again.",
             ..base()
         },
         extracted("html", "HTML", &["html"], |e| {
