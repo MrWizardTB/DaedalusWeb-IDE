@@ -96,7 +96,7 @@
 - The status bar no longer repeats the notifications bell.
 - Themes: Dark, Light, Light with Dark Toolbar and High Contrast, or Dark and Light by the system;
   your own theme as one `.toml` file in the themes folder (the colours in use can be
-  saved as a start), an accent colour of your choice, and the colour scheme of the code
+  saved as a start, and a theme file from elsewhere imported), an accent colour of your choice, and the colour scheme of the code
   chosen apart from the theme. See the platform's docs/themes.md.
 - Fonts: any font on the computer for the code and for the interface, each with its
   size, and ligatures on or off; a fallback font for the letters the code font lacks;
