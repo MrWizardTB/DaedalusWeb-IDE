@@ -381,7 +381,15 @@ impl Connect {
                     Stroke::new(1.0, p.edge)
                 };
                 let ground = if resp.hovered() { p.hover } else { p.field };
-                ui.painter().rect(r, 6.0, ground, edge, StrokeKind::Inside);
+                ui.painter().rect(r, theme::R_FIELD, ground, edge, StrokeKind::Inside);
+                if resp.has_focus() {
+                    ui.painter().rect_stroke(
+                        r.expand(3.0),
+                        theme::R_FIELD + 3.0,
+                        Stroke::new(1.5, p.focus),
+                        StrokeKind::Inside,
+                    );
+                }
                 icons::color(ui.painter(), k.icon, pos2(r.center().x, r.top() + 21.0), 20.0, p.text);
                 ui.painter().text(
                     pos2(r.center().x, r.bottom() - 13.0),

@@ -1,5 +1,10 @@
 # Changes
 
+## Next
+
+- New look from the Daedalus brand: darker greys in Dark, Paper and Ink in Light,
+  round buttons, and a gold ring that shows where the keyboard is. The layout is unchanged.
+
 ## 1.0.1
 
 - Code help for Vue, Svelte, Astro, Angular, Tailwind CSS, YAML, shell, Dockerfile,
