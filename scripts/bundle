@@ -19,4 +19,13 @@ cp -r tools "$build/lib/tools"
 ln -sf "$node" "$build/lib/node/node"
 # npm and npx, on that Node.js: a computer without Node.js can make and run projects.
 cp packaging/node/npm packaging/node/npx "$build/lib/node/"
+# LemMinX for XML files: one program, fetched once and checked against its sum.
+. packaging/xml/lemminx
+if ! echo "$sha256  $build/lib/xml/lemminx" | sha256sum -c --quiet 2>/dev/null; then
+  mkdir -p "$build/lib/xml" "$build/lemminx"
+  curl -fsSL --max-time 300 -o "$build/lemminx/lemminx.zip" "$url"
+  unzip -o -q "$build/lemminx/lemminx.zip" -d "$build/lemminx"
+  echo "$sha256  $build/lemminx/lemminx-linux-x86_64" | sha256sum -c --quiet
+  install -m 755 "$build/lemminx/lemminx-linux-x86_64" "$build/lib/xml/lemminx"
+fi
 echo '# For builds from source.' >"$build/lib/bundled.toml"

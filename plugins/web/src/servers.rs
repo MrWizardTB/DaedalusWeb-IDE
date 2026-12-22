@@ -527,16 +527,17 @@ pub fn all() -> Vec<ServerSpec> {
             missing: "Install terraform-ls from HashiCorp for code help in Terraform files.",
             ..base()
         },
-        // XML, XSD and SVG files: LemMinX, if it is installed (it is a large program of its own).
+        // XML, XSD and SVG files: LemMinX, which comes with the IDE as a program of its own.
         ServerSpec {
             id: "xml",
             name: "XML",
             languages: &["xml"],
-            launch: |e| e.find("lemminx").map(|p| Launch::new(p, &[])),
-            wanted: |_| {
-                std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join("lemminx").is_file()))
+            launch: |e| {
+                e.bundled("xml/lemminx")
+                    .or_else(|| e.find("lemminx"))
+                    .map(|p| Launch::new(p, &[]))
             },
-            missing: "Install LemMinX (the XML language server of Eclipse) for code help in XML files.",
+            missing: "LemMinX comes with the installed IDE. In a build from source, run scripts/bundle first.",
             ..base()
         },
     ]

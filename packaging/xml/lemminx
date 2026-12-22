@@ -1,0 +1,6 @@
+# LemMinX, the XML language server of Eclipse, as a program of its own (built by
+# Red Hat with GraalVM for vscode-xml). scripts/bundle fetches this exact file.
+version=0.31.0
+url=https://github.com/redhat-developer/vscode-xml/releases/download/0.31.0/lemminx-linux-x86_64.zip
+# Of the program inside the zip, as the release gives it.
+sha256=2d9ddcc3b3175972bbcfa2d107c92c33d27256e8b8380465d15276d68b21d916
