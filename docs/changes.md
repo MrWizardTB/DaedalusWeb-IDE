@@ -9,7 +9,10 @@
   the computer (Git, package managers, plugins), the name and e-mail of your commits,
   and where to begin (New Project, Open, Clone Repository). Every step has a default,
   and Skip setup keeps the settings as they are. Help > Run Setup Again shows it once
-  more. A window larger than its screen is made to fit, at the first start too.
+  more. The window's buttons stay at the top, and it moves from there as always. A
+  project opened at the first start asks whether to trust it after Setup. A window
+  larger than its screen is made to fit; one that fits keeps its size.
+- The package manager for new projects can only be one that is installed.
 - A splash screen while the IDE starts, with the bar showing the real steps; it can be
   turned off in Settings. The window's size, and whether it filled the screen, are
   remembered.

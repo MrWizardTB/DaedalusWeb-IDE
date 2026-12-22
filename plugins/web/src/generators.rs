@@ -81,10 +81,12 @@ fn node_page(ui: &mut Ui, ide: &mut Ide) {
             found(&ide.env, at)
         })
         .collect();
-    // Empty is the first one installed, as New Project takes it.
+    // The chosen one if it is installed, else the first installed: as New Project takes it.
     let mut now: &'static str = managers
         .iter()
-        .find(|m| m.id == ide.settings.package_manager)
+        .zip(&installed)
+        .find(|(m, f)| m.id == ide.settings.package_manager && f.is_some())
+        .map(|(m, _)| m)
         .or_else(|| {
             managers
                 .iter()
@@ -93,7 +95,13 @@ fn node_page(ui: &mut Ui, ide: &mut Ide) {
                 .map(|(m, _)| m)
         })
         .map_or("", |m| m.id);
-    let all: Vec<(&'static str, &str)> = managers.iter().map(|m| (m.id, m.name)).collect();
+    // Only one that is installed can make projects.
+    let all: Vec<(&'static str, &str)> = managers
+        .iter()
+        .zip(&installed)
+        .filter(|(_, f)| f.is_some())
+        .map(|(m, _)| (m.id, m.name))
+        .collect();
     let was = now;
     choice(ui, &mut now, &all);
     if now != was {
