@@ -99,8 +99,9 @@
   saved as a start), an accent colour of your choice, and the colour scheme of the code
   chosen apart from the theme. See the platform's docs/themes.md.
 - Fonts: any font on the computer for the code and for the interface, each with its
-  size, and ligatures on or off; fonts in the IDE's fonts folder
-  are used without installing them. A font that cannot be read is named and left out.
+  size, and ligatures on or off; a fallback font for the letters the code font lacks;
+  fonts in the IDE's fonts folder are used without installing them. A font that cannot
+  be read is named and left out.
 - Icon packs: a folder of SVG files, from the icons folder, a theme or a plugin, takes the
   place of some or all of the icons; a broken one is named and the IDE's own is kept.
   File icons for tests, lock files, licences, logs, pictures, fonts, tables and archives,
