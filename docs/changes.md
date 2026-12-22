@@ -1,9 +1,18 @@
 # Changes
 
-## Next
+## 1.0.2
 
-- New look from the Daedalus brand: darker greys in Dark, Paper and Ink in Light,
+- A new look from the Daedalus brand: darker greys in Dark, Paper and Ink in Light,
   round buttons, and a gold ring that shows where the keyboard is. The layout is unchanged.
+- Pinned tabs: they stay at the front and are kept when other tabs are closed.
+- Sticky lines: the first line of the function you are in stays at the top while you scroll.
+- Zen mode (View): only the code, on the whole screen.
+- Last Edit Location (Ctrl+Shift+Backspace).
+- Fixed: shortcuts read "Ctrl+/" instead of "Ctrl+Slash"; the branch in use no longer
+  looks disabled; a button that cannot be used yet is still readable; the hint over code
+  no longer covers an open menu; the Database window's Connect button sits under its words.
+- The status bar no longer repeats the notifications bell, and the breadcrumbs over the
+  status bar show only the code around the caret.
 
 ## 1.0.1
 
