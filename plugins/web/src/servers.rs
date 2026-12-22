@@ -415,6 +415,30 @@ pub fn all() -> Vec<ServerSpec> {
             settings: yaml,
             ..base()
         },
+        // The indented Sass syntax; SCSS stays with the CSS server.
+        ServerSpec {
+            id: "sass",
+            name: "Sass",
+            languages: &["sass"],
+            launch: |e| {
+                let name = "some-sass-language-server";
+                launch(
+                    e,
+                    "some-sass-language-server/bin/some-sass-language-server",
+                    name,
+                    &["--stdio"],
+                )
+            },
+            ..base()
+        },
+        // Taplo, through a small script: its own command line for Node has no server.
+        ServerSpec {
+            id: "toml",
+            name: "TOML",
+            languages: &["toml"],
+            launch: |e| tool(e, "toml.mjs", &[]).ok(),
+            ..base()
+        },
         ServerSpec {
             id: "shell",
             name: "Shell",

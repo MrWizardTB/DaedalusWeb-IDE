@@ -1,6 +1,6 @@
 # What Daedalus Web supports
 
-"Tested" means tried with the real thing for 1.0.1, on Linux.
+"Tested" means tried with the real thing for 1.0.1, on Linux; "yes, 1.0.2" was tried for 1.0.2.
 
 | | How | Tested |
 |---|---|---|
@@ -10,7 +10,8 @@
 | Nuxt | starter, code help through Vue | starter only |
 | React Native | starter with Expo, code help through TypeScript | starter only, as a web build |
 | HTML, CSS, SCSS, Less, JSON | code help | yes |
-| Sass (indented) | colours only | yes |
+| Sass (indented) | code help (Some Sass) | yes, 1.0.2 |
+| TOML | errors, formatting, structure (Taplo); no completion without a schema | yes, 1.0.2 |
 | Tailwind CSS | completion, colours, warnings | yes |
 | Markdown | colours, structure, preview | yes |
 | YAML, shell | code help | yes |

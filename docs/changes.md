@@ -2,19 +2,29 @@
 
 ## 1.0.2
 
-- A new look from the Daedalus brand: darker greys in Dark, Paper and Ink in Light,
-  round buttons, and a gold ring that shows where the keyboard is. The layout is unchanged.
+- The look of WebStorm's new interface: its greys in Dark, white and light grey in Light,
+  the Inter font, small rounded corners, the main button of a dialog in the product's
+  colour, and the keyboard focus in the same colour. "More" is three dots on end.
 - Pinned tabs: they stay at the front and are kept when other tabs are closed.
 - Sticky lines: the first line of the function you are in stays at the top while you scroll.
 - Zen mode (View): only the code, on the whole screen.
 - Last Edit Location (Ctrl+Shift+Backspace).
+- Quick Documentation (Ctrl+Q) and Parameter Info (Ctrl+P) at the caret. Exit has no
+  shortcut any more, as in WebStorm on Linux and Windows.
+- Go to Implementation (Ctrl+Alt+B) and Go to Type Declaration (Ctrl+Shift+B).
+- Search Everywhere has a Symbols tab: functions, classes and types of the whole project,
+  as you type. Go to Symbol in Project (Ctrl+Alt+Shift+N) opens it.
+- Search matches the way WebStorm does: each letter goes on from the one before or starts
+  a word, so "gtsy" finds "Go to Symbol" and "tot" no longer finds "Duplicate Line or Selection".
+- Code help for TOML (Taplo: errors, formatting, structure) and indented Sass (Some Sass),
+  both brought along with the IDE.
 - New icons for pin, Zen mode and sticky lines; View has Show or Hide Sticky Lines.
-- Fixed: shortcuts read "Ctrl+/" instead of "Ctrl+Slash"; the branch in use no longer
-  looks disabled; a button that cannot be used yet is still readable; the hint over code
-  no longer covers an open menu; the Database window's Connect button sits under its words;
-  the size sliders in Settings show their rail.
-- The status bar no longer repeats the notifications bell. The breadcrumbs under the code
-  show only the code around the caret, and only for files that have such code.
+- Fixed: Escape closes Search Everywhere; shortcuts read "Ctrl+/" instead of "Ctrl+Slash";
+  the branch in use no longer looks disabled; a button that cannot be used yet is still
+  readable; the hint over code no longer covers an open menu; the Database window's Connect
+  button sits under its words; the size sliders in Settings show their rail; the strip of
+  breadcrumbs under the code is gone when the caret is outside any function or class.
+- The status bar no longer repeats the notifications bell.
 
 ## 1.0.1
 
