@@ -35,6 +35,10 @@ npm, Git and your own programs. One exception: when a JSON file names a schema o
 
 `../DaedalusPlatform` has to be beside it. All checks: `../DaedalusPlatform/scripts/check`.
 
+The package is for 64-bit Linux with glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40
+and later), because it is built on such a system; the `.deb` says so, so older systems refuse it.
+Packing needs `objdump` (binutils).
+
 | Folder | |
 |---|---|
 | `app` | `main.rs`: the name, the logo and the list of plugins |

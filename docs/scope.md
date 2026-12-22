@@ -9,7 +9,7 @@
 | Vue, Svelte, Astro, Angular | starter, code help in templates too | yes |
 | Nuxt | starter, code help through Vue | starter only |
 | React Native | starter with Expo, code help through TypeScript | starter only, as a web build |
-| HTML, CSS, SCSS, Less, JSON | code help; completion from 1.0.2 (before, these servers offered none to the IDE). JSON keys come from the file's own `$schema` or the project's: no schema is fetched from the web, so `package.json` gets none | yes |
+| HTML, CSS, SCSS, Less, JSON | code help; completion from 1.0.2 (before, these servers offered none to the IDE). JSON keys come from a schema the file names (`$schema`); the IDE brings none of its own, so `package.json` and `tsconfig.json` get none | yes |
 | Sass (indented) | code help (Some Sass) | yes, 1.0.2 |
 | TOML | errors, formatting, structure (Taplo); no completion without a schema | yes, 1.0.2 |
 | Tailwind CSS | completion, colours, warnings | yes |
