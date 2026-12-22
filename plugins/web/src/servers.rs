@@ -439,6 +439,15 @@ pub fn all() -> Vec<ServerSpec> {
             launch: |e| tool(e, "toml.mjs", &[]).ok(),
             ..base()
         },
+        // VS Code's Markdown server, through a small script that answers what it asks of
+        // its editor (parse the text, read files): links, headings, paths and outline.
+        ServerSpec {
+            id: "markdown",
+            name: "Markdown",
+            languages: &["markdown"],
+            launch: |e| tool(e, "markdown.mjs", &[]).ok(),
+            ..base()
+        },
         ServerSpec {
             id: "shell",
             name: "Shell",

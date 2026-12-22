@@ -16,17 +16,27 @@
   as you type. Go to Symbol in Project (Ctrl+Alt+Shift+N) opens it.
 - Search matches the way WebStorm does: each letter goes on from the one before or starts
   a word, so "gtsy" finds "Go to Symbol" and "tot" no longer finds "Duplicate Line or Selection".
-- Code help for TOML (Taplo: errors, formatting, structure) and indented Sass (Some Sass),
-  both brought along with the IDE.
-- The branch popup has a search field, and groups its branches as Local and Remote.
+- Code help for TOML (Taplo: errors, formatting, structure), indented Sass (Some Sass)
+  and Markdown (VS Code's server: links and paths completed, broken links marked,
+  outline), all brought along with the IDE. PostCSS files get the CSS server.
+- The branch popup has a search field (Enter switches to the first branch that fits),
+  and groups its branches as Local and Remote.
+- Settings has a search field over its pages, the page name over the page, and
+  Cancel, Apply and OK; Cancel and Escape put back what was there.
+- Search Everywhere looks like WebStorm's: tabs as words with a line under the chosen one,
+  the folder after the file name, and the full path of the chosen file under the list.
+  Project symbols get the icon of their kind, and the selection stays put while answers arrive.
+- The status bar shows where the caret is in the code after the file's path
+  (Cart › add()); a click goes there.
 - Reopen Closed Tab (Ctrl+Shift+T).
 - New icons for pin, Zen mode and sticky lines; View has Show or Hide Sticky Lines.
 - Fixed: closing the last tab with its own button no longer stops the IDE; Escape
   closes Search Everywhere; shortcuts read "Ctrl+/" instead of "Ctrl+Slash";
   the branch in use no longer looks disabled; a button that cannot be used yet is still
   readable; the hint over code no longer covers an open menu; the Database window's Connect
-  button sits under its words; the size sliders in Settings show their rail; the strip of
-  breadcrumbs under the code is gone when the caret is outside any function or class.
+  button sits under its words; the size sliders in Settings show their rail; the editor no
+  longer changes height when the caret leaves a function; Shift Shift is seen even when
+  both presses come within one slow frame.
 - The status bar no longer repeats the notifications bell.
 
 ## 1.0.1

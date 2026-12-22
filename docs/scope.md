@@ -13,7 +13,7 @@
 | Sass (indented) | code help (Some Sass) | yes, 1.0.2 |
 | TOML | errors, formatting, structure (Taplo); no completion without a schema | yes, 1.0.2 |
 | Tailwind CSS | completion, colours, warnings | yes |
-| Markdown | colours, structure, preview | yes |
+| Markdown | colours, structure, preview; links checked and completed, outline (VS Code's Markdown server) | yes; code help 1.0.2 |
 | YAML, shell | code help | yes |
 | XML | colours, structure, closing tags | colours |
 | SQL and PostgreSQL, MySQL, MongoDB, Redis | connections, queries, results | yes |
@@ -22,7 +22,7 @@
 | Tests with Node.js | run a file | yes |
 | Tests with Vitest, Jest, Playwright | run a file | **no** |
 | GraphQL, Dockerfile | code help | yes |
-| PostCSS | as CSS | no |
+| PostCSS | as CSS: errors, warnings, colours | yes, 1.0.2 (completion not checked) |
 | Terraform | colours; code help if you install `terraform-ls` | colours only |
 | Deno | starter, tasks, code help if you install Deno | **no** |
 
