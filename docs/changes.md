@@ -28,6 +28,18 @@
   Project symbols get the icon of their kind, and the selection stays put while answers arrive.
 - The status bar shows where the caret is in the code after the file's path
   (Cart › add()); a click goes there.
+- Completion in CSS, SCSS, Less, HTML and JSON. Their servers offer it only to editors
+  that take snippets, and the IDE did not say it did, so there was none; snippets go in
+  with the caret at their first stop (`display: |;`).
+- Documentation shows `<` and `>` instead of `&lt;` and `&gt;`, and leaning words lean.
+- The tool window you work in has its stripe button in the product's colour; Commit and
+  Git had each other's icons, and Git is now the lowest button.
+- The problem counts are in the editor's top right corner; matching letters in Search
+  Everywhere and completion are on the colour of found text.
+- Commit window: a row of tools (Refresh, Undo the Changes, Show Changes), Amend, and the
+  message on the editor's ground in the code's letters.
+- Welcome screen: one ground, Settings as a gear, tiles for New Project and Open on the
+  first start, and a field that narrows the list of projects.
 - Reopen Closed Tab (Ctrl+Shift+T).
 - Recent Locations (Ctrl+Shift+E): the places you jumped from, with their code.
 - New icons for pin, Zen mode and sticky lines; View has Show or Hide Sticky Lines.
