@@ -123,6 +123,17 @@
   `.env` files are coloured, with their names in the outline.
 - XML: errors and completion from LemMinX, which comes with the IDE.
 - New pictures for 1.0.2 (`scripts/pictures` makes them from a screenshot).
+- Project logos: a project of the Welcome list has a menu (the dots, or a right click)
+  with Change Project Logo…, which takes an SVG file and keeps it in the project as
+  `.daedalus/icon.svg`; the logo shows in the list, the toolbar and Recent Projects.
+  The menu also has Show in Files, Copy Path and Remove from Recent Projects.
+- SVG files open as code and picture side by side, with a switch for code only, both,
+  or the picture only. The picture follows the text as it is typed.
+- New Project: HTML Page, a page in HTML, CSS and JavaScript written by Daedalus from
+  the project's name, description and author, dark and light, nothing to install; and
+  Express, made by its own generator.
+- The Welcome window's search field no longer runs under the buttons in a narrow
+  window or with large text.
 
 ## 1.0.1
 
