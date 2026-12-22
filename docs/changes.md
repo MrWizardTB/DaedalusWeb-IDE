@@ -14,6 +14,11 @@
   SvelteKit, Astro, Angular, Vue, React Router, Expo and Solid, with npm, pnpm, Yarn, Bun
   or Deno. It runs in the Terminal, in the new folder, and asks its own questions; Git
   comes after it. The IDE's own starters are gone; Empty Project stays.
+- Plugins (Tools menu, the Welcome page and Settings): each plugin with what it adds
+  (languages, tool windows, run configurations, new projects) and whether each language
+  server comes with the IDE, was found on the computer, or is missing and how to get it.
+  Turning one off or on offers Restart. Plugins come with the IDE; there is no
+  marketplace.
 - npm and npx come with the IDE, beside its Node.js, so projects can be made, installed
   and run on a computer without Node.js. A Node.js you install yourself comes first.
 - The browsers' buttons in the editor's corner show each browser's own icon and sit on
