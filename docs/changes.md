@@ -30,7 +30,8 @@
   (Cart › add()); a click goes there.
 - Completion in CSS, SCSS, Less, HTML and JSON. Their servers offer it only to editors
   that take snippets, and the IDE did not say it did, so there was none; snippets go in
-  with the caret at their first stop (`display: |;`).
+  with the caret at their first stop (`display: |;`) or their first placeholder chosen,
+  so typing replaces it. A snippet over several lines follows the line's indent.
 - Documentation shows `<` and `>` instead of `&lt;` and `&gt;`, and leaning words lean.
 - The tool window you work in has its stripe button in the product's colour; Commit and
   Git had each other's icons, and Git is now the lowest button.
