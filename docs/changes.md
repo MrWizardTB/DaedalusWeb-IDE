@@ -8,11 +8,13 @@
 - Sticky lines: the first line of the function you are in stays at the top while you scroll.
 - Zen mode (View): only the code, on the whole screen.
 - Last Edit Location (Ctrl+Shift+Backspace).
+- New icons for pin, Zen mode and sticky lines; View has Show or Hide Sticky Lines.
 - Fixed: shortcuts read "Ctrl+/" instead of "Ctrl+Slash"; the branch in use no longer
   looks disabled; a button that cannot be used yet is still readable; the hint over code
-  no longer covers an open menu; the Database window's Connect button sits under its words.
-- The status bar no longer repeats the notifications bell, and the breadcrumbs over the
-  status bar show only the code around the caret.
+  no longer covers an open menu; the Database window's Connect button sits under its words;
+  the size sliders in Settings show their rail.
+- The status bar no longer repeats the notifications bell. The breadcrumbs under the code
+  show only the code around the caret, and only for files that have such code.
 
 ## 1.0.1
 
