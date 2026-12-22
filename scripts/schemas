@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""schemas: fetches the JSON schemas the IDE brings along, from SchemaStore.
+
+They make package.json, tsconfig.json and jsconfig.json known without the web:
+the JSON server is given them, and fetches nothing. A link to another schema on
+the web is left out (it takes any value there), so nothing waits for the web.
+"""
+import json, pathlib, re, urllib.request
+
+out = pathlib.Path(__file__).resolve().parent.parent / "plugins/web/assets/schemas"
+SOURCE = "https://json.schemastore.org/{}.json"
+NAMES = ["package", "tsconfig", "jsconfig"]
+
+
+def get(url):
+    with urllib.request.urlopen(url, timeout=30) as r:
+        return r.read().decode()
+
+
+def cut(node):
+    # A $ref to another file is what would be fetched; inside the file (#…) stays.
+    if isinstance(node, dict):
+        ref = node.get("$ref")
+        if isinstance(ref, str) and not ref.startswith("#"):
+            return {k: cut(v) for k, v in node.items() if k != "$ref"}
+        return {k: cut(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [cut(v) for v in node]
+    return node
+
+
+for name in NAMES:
+    schema = cut(json.loads(get(SOURCE.format(name))))
+    text = json.dumps(schema, separators=(",", ":"), ensure_ascii=False)
+    assert not re.search(r'"\$ref":"(?!#)', text), name
+    (out / f"{name}.json").write_text(text + "\n")
+    print(f"{name}.json: {len(text)} bytes")
+(out / "LICENSE").write_text(get("https://raw.githubusercontent.com/SchemaStore/schemastore/master/LICENSE"))

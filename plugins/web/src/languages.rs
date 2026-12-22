@@ -516,8 +516,19 @@ pub fn all() -> Vec<Language> {
                 ".env.development",
                 ".env.production",
                 ".env.example",
+                ".env.test",
+                ".env.staging",
+                ".env.development.local",
+                ".env.production.local",
+                ".env.test.local",
             ],
             lexer: Some(lexers::env),
+            // KEY=value is a shell assignment: the keys make the outline (Structure,
+            // breadcrumbs, Go to Symbol), while the lexer keeps the colours of a .env file.
+            grammar: Some(tree_sitter_bash::LANGUAGE.into()),
+            outline: "(program (variable_assignment name: (variable_name) @name) @variable) \
+                      (program (declaration_command (variable_assignment name: (variable_name) @name) @variable))"
+                .into(),
             line_comment: Some("#"),
             icon: Some(icon!("env")),
             ..Language::default()
@@ -876,6 +887,14 @@ mod tests {
         assert_eq!(
             names("html", "<main><p>x</p></main>"),
             [("main".into(), 0), ("p".into(), 1)]
+        );
+        // The keys of a .env file, with or without export, and not those in comments.
+        assert_eq!(
+            names(
+                "dotenv",
+                "# DB=old\nDB_URL=postgres://x\nexport PORT=3000\nNAME=\"my shop\"\n"
+            ),
+            [("DB_URL".into(), 0), ("PORT".into(), 0), ("NAME".into(), 0)]
         );
         assert_eq!(names("css", ".a .b { color: red }"), [(".a .b".into(), 0)]);
     }

@@ -122,10 +122,22 @@ fn settings(section: &str) -> Value {
         "css" | "scss" | "less" => json!({"validate": true, "lint": {"unknownAtRules": "ignore"}}),
         "html" => json!({"format": {"wrapLineLength": 120}, "validate": {"scripts": true, "styles": true}}),
         "javascript" => json!({"validate": {"enable": true}}),
-        "json" => json!({"validate": {"enable": true}, "format": {"enable": true}}),
+        "json" => json!({"validate": {"enable": true}, "format": {"enable": true}, "schemas": &*SCHEMAS}),
         _ => Value::Null,
     }
 }
+
+/// The schemas that come with the IDE (assets/schemas, from SchemaStore): the keys of
+/// package.json and tsconfig.json are known, checked and explained without the web.
+static SCHEMAS: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| {
+    let schema = |text: &str| serde_json::from_str::<Value>(text).unwrap_or(Value::Null);
+    json!([
+        {"fileMatch": ["package.json"], "schema": schema(include_str!("../assets/schemas/package.json"))},
+        {"fileMatch": ["tsconfig.json", "tsconfig.*.json", "tsconfig-*.json"],
+         "schema": schema(include_str!("../assets/schemas/tsconfig.json"))},
+        {"fileMatch": ["jsconfig.json", "jsconfig.*.json"], "schema": schema(include_str!("../assets/schemas/jsconfig.json"))},
+    ])
+});
 
 fn tailwind(section: &str) -> Value {
     match section {
@@ -338,15 +350,19 @@ pub fn all() -> Vec<ServerSpec> {
                 &["--stdio"],
             )
         }),
-        extracted("json", "JSON", &["json"], |e| {
-            let name = "vscode-json-language-server";
-            launch(
-                e,
-                "vscode-langservers-extracted/bin/vscode-json-language-server",
-                name,
-                &["--stdio"],
-            )
-        }),
+        // It does not ask for its settings (the schemas among them): it is told.
+        ServerSpec {
+            push: &["json"],
+            ..extracted("json", "JSON", &["json"], |e| {
+                let name = "vscode-json-language-server";
+                launch(
+                    e,
+                    "vscode-langservers-extracted/bin/vscode-json-language-server",
+                    name,
+                    &["--stdio"],
+                )
+            })
+        },
         ServerSpec {
             id: "tailwind",
             name: "Tailwind CSS",
@@ -511,5 +527,34 @@ pub fn all() -> Vec<ServerSpec> {
             missing: "Install terraform-ls from HashiCorp for code help in Terraform files.",
             ..base()
         },
+        // XML, XSD and SVG files: LemMinX, if it is installed (it is a large program of its own).
+        ServerSpec {
+            id: "xml",
+            name: "XML",
+            languages: &["xml"],
+            launch: |e| e.find("lemminx").map(|p| Launch::new(p, &[])),
+            wanted: |_| {
+                std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join("lemminx").is_file()))
+            },
+            missing: "Install LemMinX (the XML language server of Eclipse) for code help in XML files.",
+            ..base()
+        },
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SCHEMAS;
+
+    #[test]
+    fn the_bundled_schemas_are_read_and_fetch_nothing() {
+        let all = SCHEMAS.as_array().expect("a list");
+        assert_eq!(all.len(), 3);
+        for s in all {
+            let schema = &s["schema"];
+            assert!(schema.is_object(), "{}", s["fileMatch"]);
+            assert!(!schema.to_string().contains("\"$ref\":\"http"));
+        }
+        assert!(all[0]["schema"]["properties"]["scripts"].is_object());
+    }
 }
