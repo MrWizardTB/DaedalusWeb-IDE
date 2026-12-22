@@ -3,6 +3,7 @@
 
 mod browsers;
 mod emmet;
+mod generators;
 mod http;
 mod inspector;
 mod languages;
@@ -13,7 +14,6 @@ mod packages;
 mod runs;
 pub mod servers;
 mod snippets;
-mod templates;
 
 use daedalus_ui::ext::{Extensions, Plugin, Preview};
 
@@ -36,7 +36,8 @@ impl Plugin for Web {
         x.core.servers.extend(servers::all());
         x.core.formatters.extend(servers::formatters());
         x.core.run_types.extend(runs::all());
-        x.core.templates.extend(templates::all());
+        x.core.generators.extend(generators::all());
+        x.core.package_managers.extend(generators::managers());
         x.core.generated_dirs.extend([
             "node_modules",
             "dist",

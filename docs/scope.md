@@ -5,10 +5,10 @@
 | | How | Tested |
 |---|---|---|
 | JavaScript (ES5.1 and later), JSX, TypeScript | code help, debugger | yes |
-| React, Next.js | starter, code help through TypeScript | yes |
-| Vue, Svelte, Astro, Angular | starter, code help in templates too | yes |
-| Nuxt | starter, code help through Vue | starter only |
-| React Native | starter with Expo, code help through TypeScript | starter only, as a web build |
+| React, Next.js | new project with its own generator (Vite, Next.js, React Router), code help through TypeScript | yes; generators 1.0.2 |
+| Vue, Svelte, Astro, Angular | new project with its own generator, code help in templates too | yes; generators 1.0.2 |
+| Nuxt | new project with its generator, code help through Vue | generator only, 1.0.2 |
+| React Native | new project with Expo's generator, code help through TypeScript | generator only, 1.0.2 |
 | HTML, CSS, SCSS, Less, JSON | code help; completion from 1.0.2 (before, these servers offered none to the IDE). JSON keys come from a schema the file names (`$schema`); the IDE brings none of its own, so `package.json` and `tsconfig.json` get none | yes |
 | Sass (indented) | code help (Some Sass) | yes, 1.0.2 |
 | TOML | errors, formatting, structure (Taplo); no completion without a schema | yes, 1.0.2 |
@@ -24,7 +24,7 @@
 | GraphQL, Dockerfile | code help | yes |
 | PostCSS | as CSS: errors, warnings, colours, completion | yes, 1.0.2 |
 | Terraform | colours; code help if you install `terraform-ls` | colours only |
-| Deno | starter, tasks, code help if you install Deno | **no** |
+| Deno | runs generators, tasks, code help if you install Deno | generators, 1.0.2 |
 
 **Never here:** Python, Java, Kotlin, C#, Go, Rust, PHP and C++. They get editions of
 their own on the same platform.

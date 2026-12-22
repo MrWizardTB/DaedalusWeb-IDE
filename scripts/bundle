@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Gathers what the IDE brings along in ../.build/lib, from the exact versions
-# in packaging/servers: Node.js, language servers, Prettier, database drivers.
+# in packaging/servers: Node.js and npm, language servers, Prettier, database drivers.
 # A build from source uses it with: DAEDALUS_BUNDLED=../.build/lib
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -17,4 +17,6 @@ ln -sfn "$build/servers/node_modules" "$build/lib/node_modules"
 rm -rf "$build/lib/tools"
 cp -r tools "$build/lib/tools"
 ln -sf "$node" "$build/lib/node/node"
+# npm and npx, on that Node.js: a computer without Node.js can make and run projects.
+cp packaging/node/npm packaging/node/npx "$build/lib/node/"
 echo '# For builds from source.' >"$build/lib/bundled.toml"

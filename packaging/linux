@@ -16,6 +16,7 @@ app=dist/daedalus-web
 rm -rf dist; mkdir -p "$app/bin" "$app/lib/node" "$app/lib/node_modules" "$app/share" "$app/licenses"
 cp "$program" "$app/bin/"
 cp "$node" "$app/lib/node/node"
+cp packaging/node/npm packaging/node/npx "$app/lib/node/"
 for f in "${NODE_LICENSE:-}" "$(dirname "$node")/../LICENSE" "$HOME/.n/n/versions/node/$("$node" --version | tr -d v)/LICENSE"; do
   [ -f "$f" ] && cp "$f" "$app/licenses/nodejs.txt" && break
 done

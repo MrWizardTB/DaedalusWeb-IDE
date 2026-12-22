@@ -2,6 +2,24 @@
 
 ## 1.0.2
 
+- The window's own title bar, as in WebStorm on Linux: the toolbar moves the window, a
+  double click fills the screen, and minimize, maximize and close end it. The edges
+  resize it. "Use the system title bar" in Settings gives it back to the window manager.
+- A splash screen while the IDE starts, with the bar showing the real steps; it can be
+  turned off in Settings. The window's size, and whether it filled the screen, are
+  remembered.
+- Clone Repository, from the Welcome page and the File menu, with Git's progress. It
+  never waits for a password; it says what to do instead. Cancel takes away what it wrote.
+- New Project makes a project with each framework's own generator: Vite, Next.js, Nuxt,
+  SvelteKit, Astro, Angular, Vue, React Router, Expo and Solid, with npm, pnpm, Yarn, Bun
+  or Deno. It runs in the Terminal, in the new folder, and asks its own questions; Git
+  comes after it. The IDE's own starters are gone; Empty Project stays.
+- npm and npx come with the IDE, beside its Node.js, so projects can be made, installed
+  and run on a computer without Node.js. A Node.js you install yourself comes first.
+- The browsers' buttons in the editor's corner show each browser's own icon and sit on
+  the row of the problem counts. Packages without a package.json: the button no longer
+  covers its words.
+
 - The look of WebStorm's new interface: its greys in Dark, white and light grey in Light,
   the Inter font, small rounded corners, the main button of a dialog in the product's
   colour, and the keyboard focus in the same colour. "More" is three dots on end.

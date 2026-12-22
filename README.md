@@ -20,7 +20,7 @@ never will be, is in [docs/scope.md](docs/scope.md); what is new in
   Playwright are not tried yet), and a debugger for Node.js. Pages open in your browser and follow every save.
 - **Git**: changes, differences, commit, push, branches, log, stash, who wrote a line.
 - Local history, TODO list, Markdown preview, terminal, search everywhere (Shift Shift),
-  14 starters, dark and light. The shortcuts are the ones of IntelliJ IDEA.
+  new projects from each framework's own generator (npm, pnpm, Yarn, Bun or Deno), clone from Git, dark and light. The shortcuts are the ones of IntelliJ IDEA.
 
 Nothing of a project runs before you say that you trust it. The IDE has no telemetry. It
 reaches the network only for what you ask: a database you connect to, a request you send,
@@ -42,7 +42,7 @@ Packing needs `objdump` (binutils).
 | Folder | |
 |---|---|
 | `app` | `main.rs`: the name, the logo and the list of plugins |
-| `plugins/web` | Languages, servers, running, HTTP requests, starters |
+| `plugins/web` | Languages, servers, running, HTTP requests, generators |
 | `plugins/database` | Connections, queries and results |
 | `tools` | Small Node.js programs for databases, requests and Prettier |
 | `packaging` | The Linux packages, and the exact versions of the servers |
