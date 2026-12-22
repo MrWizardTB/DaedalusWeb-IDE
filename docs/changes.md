@@ -29,6 +29,7 @@
 - The status bar shows where the caret is in the code after the file's path
   (Cart › add()); a click goes there.
 - Reopen Closed Tab (Ctrl+Shift+T).
+- Recent Locations (Ctrl+Shift+E): the places you jumped from, with their code.
 - New icons for pin, Zen mode and sticky lines; View has Show or Hide Sticky Lines.
 - Fixed: closing the last tab with its own button no longer stops the IDE; Escape
   closes Search Everywhere; shortcuts read "Ctrl+/" instead of "Ctrl+Slash";
