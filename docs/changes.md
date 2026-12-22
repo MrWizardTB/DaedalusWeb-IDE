@@ -18,8 +18,11 @@
   a word, so "gtsy" finds "Go to Symbol" and "tot" no longer finds "Duplicate Line or Selection".
 - Code help for TOML (Taplo: errors, formatting, structure) and indented Sass (Some Sass),
   both brought along with the IDE.
+- The branch popup has a search field, and groups its branches as Local and Remote.
+- Reopen Closed Tab (Ctrl+Shift+T).
 - New icons for pin, Zen mode and sticky lines; View has Show or Hide Sticky Lines.
-- Fixed: Escape closes Search Everywhere; shortcuts read "Ctrl+/" instead of "Ctrl+Slash";
+- Fixed: closing the last tab with its own button no longer stops the IDE; Escape
+  closes Search Everywhere; shortcuts read "Ctrl+/" instead of "Ctrl+Slash";
   the branch in use no longer looks disabled; a button that cannot be used yet is still
   readable; the hint over code no longer covers an open menu; the Database window's Connect
   button sits under its words; the size sliders in Settings show their rail; the strip of
