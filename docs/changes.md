@@ -37,14 +37,14 @@
 - Clone Repository, from the Welcome page and the File menu, with Git's progress. It
   never waits for a password; it says what to do instead. Cancel takes away what it wrote.
 - New Project makes a project with each framework's own generator: Vite, Next.js, Nuxt,
-  SvelteKit, Astro, Angular, Vue, React Router, Expo and Solid, with npm, pnpm, Yarn, Bun
-  or Deno. It runs in the Terminal, in the new folder, and asks its own questions; Git
-  comes after it. The IDE's own starters are gone; Empty Project stays.
+  SvelteKit, Astro, Angular, Vue, React Router, Expo, Solid and Express, with npm, pnpm,
+  Yarn, Bun or Deno. It runs in the Terminal, in the new folder, and asks its own
+  questions; Git comes after it. Vite and Express can also be set up by Daedalus (above).
 - Plugins (Tools menu, the Welcome page and Settings): each plugin with what it adds
   (languages, tool windows, run configurations, new projects) and whether each language
   server comes with the IDE, was found on the computer, or is missing and how to get it.
-  Turning one off or on offers Restart. Plugins come with the IDE; there is no
-  marketplace.
+  Turning one off or on offers Restart. There is no marketplace; plugins can be
+  installed from disk (above).
 - npm and npx come with the IDE, beside its Node.js, so projects can be made, installed
   and run on a computer without Node.js. A Node.js you install yourself comes first.
 - The browsers' buttons in the editor's corner show each browser's own icon and sit on
@@ -149,7 +149,7 @@
   or the picture only. The picture follows the text as it is typed.
 - New Project: HTML Page, a page in HTML, CSS and JavaScript written by Daedalus from
   the project's name, description and author, dark and light, nothing to install; and
-  Express, made by its own generator.
+  Express, set up by Daedalus or made by its own generator.
 - The Welcome window's search field no longer runs under the buttons in a narrow
   window or with large text.
 
