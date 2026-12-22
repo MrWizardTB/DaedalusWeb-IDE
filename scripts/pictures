@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Makes the release pictures in brand/: banner, update-wide, update-card, update-square
+and story, for the version in Cargo.toml.
+
+    scripts/pictures
+
+They are drawn from brand/pictures/window.png, the maze art in brand/pictures/art, the
+brand's fonts and its logo. Retake window.png first: the IDE at 1440x900 with report.sql
+run against a throwaway SQLite database and the Database window open, taken with
+../DaedalusPlatform/scripts/look and NOCURSOR=1 so the pointer is left out. The three
+news lines are below: change them for each release.
+
+Needs Python 3 with Pillow, fontTools (with brotli, to read the woff2 fonts) and cairosvg.
+"""
+
+import io
+import re
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+# What is new, three short lines; each may wrap once.
+NEWS = [
+    "Clone, or start with Vite, Next.js, Astro and more",
+    "Split editor and soft wrap",
+    "Themes, fonts and icon packs",
+]
+PILL = "Free to use"
+
+HERE = Path(__file__).resolve().parent.parent
+BRAND = HERE / "brand"
+PICS = BRAND / "pictures"
+
+GROUND = (21, 22, 24)  # #151618
+TITLE = (255, 255, 255)
+SOFT = (195, 197, 202)  # #c3c5ca
+GOLD = (232, 176, 75)  # #e8b04b
+
+
+def version():
+    m = re.search(r'^version\s*=\s*"([^"]+)"', (HERE / "Cargo.toml").read_text(), re.M)
+    if not m:
+        sys.exit("No version in Cargo.toml")
+    return m.group(1)
+
+
+def fonts():
+    """Albert Sans at weights 300 and 400, from the brand's variable font."""
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib.instancer import instantiateVariableFont
+
+    out = {}
+    for weight in (300, 400):
+        f = TTFont(BRAND / "fonts" / "albert-sans.woff2")
+        f.flavor = None
+        instantiateVariableFont(f, {"wght": weight}, inplace=True)
+        buf = io.BytesIO()
+        f.save(buf)
+        out[weight] = buf.getvalue()
+    return out
+
+
+FONTS = {}
+
+
+def font(weight, size):
+    return ImageFont.truetype(io.BytesIO(FONTS[weight]), size)
+
+
+def cap_size(weight, cap):
+    """The font size whose capital letters are `cap` pixels high."""
+    probe = font(weight, 1000)
+    top, bottom = probe.getbbox("H")[1], probe.getbbox("H")[3]
+    return round(cap * 1000 / (bottom - top))
+
+
+def lockup(height):
+    """The logo, its drawing `height` pixels high (the SVG has a margin around it)."""
+    import cairosvg
+
+    png = cairosvg.svg2png(url=str(BRAND / "logo" / "lockup-on-dark.svg"), output_height=round(height * 256 / 224))
+    im = Image.open(io.BytesIO(png)).convert("RGBA")
+    return im.crop(im.getbbox())
+
+
+def rounded(im, radius):
+    mask = Image.new("L", im.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius, fill=255)
+    out = Image.new("RGBA", im.size)
+    out.paste(im, (0, 0), mask)
+    return out
+
+
+def window(box_w, box_h, radius):
+    """The left of the window, from its top, scaled to the box's height."""
+    w = Image.open(PICS / "window.png").convert("RGB")
+    scale = box_h / w.height
+    crop = w.crop((0, 0, min(w.width, round(box_w / scale)), w.height))
+    return rounded(crop.resize((box_w, box_h), Image.LANCZOS), radius)
+
+
+def text_top(draw, xy, s, f, fill):
+    """Draws `s` with the top of its capitals at xy."""
+    top = f.getbbox("H")[1]
+    draw.text((xy[0], xy[1] - top), s, font=f, fill=fill)
+
+
+def wrap(s, f, width):
+    lines, line = [], ""
+    for word in s.split():
+        test = f"{line} {word}".strip()
+        if f.getlength(test) <= width or not line:
+            line = test
+        else:
+            lines.append(line)
+            line = word
+    return lines + [line]
+
+
+def pill(draw, x, y, h, cap):
+    f = font(400, cap_size(400, cap))
+    w = f.getlength(PILL) + h * 0.9
+    draw.rounded_rectangle((x, y, x + w, y + h), h / 2, outline=SOFT, width=max(1, round(h / 38)))
+    text_top(draw, (x + h * 0.45, y + (h - cap) / 2), PILL, f, TITLE)
+
+
+def bullets(draw, x, y, cap, pitch, width, dot):
+    f = font(400, cap_size(400, cap))
+    for item in NEWS:
+        for i, line in enumerate(wrap(item, f, width)):
+            if i == 0:
+                cy = y + cap / 2
+                draw.ellipse((x, cy - dot / 2, x + dot, cy + dot / 2), fill=GOLD)
+            text_top(draw, (x + dot * 3.5, y), line, f, SOFT)
+            y += pitch
+
+
+def make(size, spec):
+    W, H = size
+    im = Image.new("RGB", size, GROUND)
+    d = ImageDraw.Draw(im)
+    m = spec["margin"]
+    if "window" in spec:
+        x0, y0, x1, y1 = spec["window"]
+        im.paste(win := window(x1 - x0, y1 - y0, spec["radius"]), (x0, y0), win)
+    if "art" in spec:
+        art = Image.open(PICS / "art" / spec["art"]).convert("RGB")
+        im.paste(art, (m, m))
+    pill(d, m, spec["pill"], spec["pill_h"], spec["pill_cap"])
+    title = f"DAEDALUS WEB {version()}"
+    lines = title.split(" ", 1) if spec.get("two_lines", True) else [title]
+    tf = font(300, cap_size(300, spec["title_cap"]))
+    # A longer version number must not go past the margin (or into the window).
+    room = (spec["window"][0] - m * 1.5 if "window" in spec else W - 2 * m) - spec["title_dx"]
+    widest = max(tf.getlength(line) for line in lines)
+    if widest > room:
+        tf = font(300, int(tf.size * room / widest))
+    y = spec["title"]
+    for line in lines:
+        text_top(d, (m + spec["title_dx"], y), line, tf, TITLE)
+        y += spec["title_pitch"]
+    bullets(d, m + 5, spec["news"], spec["news_cap"], spec["news_pitch"], spec["news_width"], spec["dot"])
+    logo = lockup(spec["logo_h"])
+    im.paste(logo, (m + 5, H - m - logo.height - 5), logo)
+    return im
+
+
+SPECS = {
+    "update-wide.png": ((1920, 1080), dict(
+        margin=69, window=(922, 69, 1851, 1011), radius=24,
+        pill=68, pill_h=67, pill_cap=21,
+        title=183, title_cap=109, title_pitch=165, title_dx=4,
+        news=534, news_cap=29, news_pitch=59, news_width=640, dot=14,
+        logo_h=70)),
+    "update-card.png": ((1200, 630), dict(
+        margin=39, window=(584, 39, 1161, 591), radius=15,
+        pill=39, pill_h=40, pill_cap=14,
+        title=108, title_cap=68, title_pitch=102, title_dx=4,
+        news=322, news_cap=17, news_pitch=35, news_width=400, dot=9,
+        logo_h=41)),
+    "update-square.png": ((1080, 1080), dict(
+        margin=69, art="square.png",
+        pill=447, pill_h=67, pill_cap=22,
+        title=556, title_cap=67, title_pitch=0, title_dx=8, two_lines=False,
+        news=683, news_cap=28, news_pitch=60, news_width=900, dot=14,
+        logo_h=70)),
+    "story.png": ((1080, 1920), dict(
+        margin=69, art="story.png",
+        pill=931, pill_h=67, pill_cap=22,
+        title=1048, title_cap=125, title_pitch=186, title_dx=15,
+        news=1439, news_cap=28, news_pitch=60, news_width=900, dot=14,
+        logo_h=70)),
+}
+
+
+def main():
+    FONTS.update(fonts())
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else PICS
+    out.mkdir(parents=True, exist_ok=True)
+    for name, (size, spec) in SPECS.items():
+        make(size, spec).save(out / name, optimize=True)
+        print(out / name)
+    # The README's banner is the wide picture.
+    if out == PICS:
+        (BRAND / "banner.png").write_bytes((PICS / "update-wide.png").read_bytes())
+        print(BRAND / "banner.png")
+
+
+if __name__ == "__main__":
+    main()

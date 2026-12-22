@@ -94,6 +94,34 @@
   longer changes height when the caret leaves a function; Shift Shift is seen even when
   both presses come within one slow frame.
 - The status bar no longer repeats the notifications bell.
+- Themes: Dark, Light, Light with Dark Toolbar and High Contrast, or Sync with the system;
+  your own theme as one `.toml` file in the themes folder (the colours in use can be
+  saved as a start), an accent colour of your choice, and the colour scheme of the code
+  chosen apart from the theme. See the platform's docs/themes.md.
+- Fonts: any font on the computer for the code and for the interface, each with its
+  size, a fallback for the code, and ligatures on or off; fonts in the IDE's fonts folder
+  are used without installing them. A font that cannot be read is named and left out.
+- Icon packs: a folder of SVG files, from the icons folder, a theme or a plugin, takes the
+  place of some or all of the icons; a broken one is named and the IDE's own is kept.
+  File icons for tests, lock files, licences, logs, pictures, fonts, tables and archives,
+  and for configuration files found by their names (vite, vitest, jest, playwright,
+  cypress, `.env.*`).
+- Split editor: Split Right and Split Down (View menu, Find Action and the tab's menu)
+  put the file in a second pane, Move to Opposite Group moves a tab there, and Unsplit
+  brings all back. Each pane has its tabs; a file in both panes is one text with a caret,
+  scroll and Find bar in each.
+- Soft wrap: long lines break at the window's edge, the rows after the first under the
+  line's indent; for all files in Settings › Editor › General, or one file with View ›
+  Soft-Wrap This File. Up and Down go by rows on the screen.
+- Show Whitespaces (View menu and Settings): spaces as dots and tabs as arrows.
+- The branch popup: a menu for each branch (Checkout, New Branch from it, Compare with
+  the current one, Merge, Rebase, Push, Rename, Delete), and the Remote group always.
+  Deleting asks first, and asks again when the branch has commits no other branch has.
+- package.json, tsconfig.json and jsconfig.json are checked against their schemas, which
+  come with the IDE (from SchemaStore): a misspelt field or a wrong value is marked, and
+  their fields are completed. `.env` files are coloured, with their names in the outline.
+- XML: errors and completion from LemMinX, which comes with the IDE.
+- New pictures for 1.0.2 (`scripts/pictures` makes them from a screenshot).
 
 ## 1.0.1
 
