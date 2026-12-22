@@ -41,6 +41,11 @@
   message on the editor's ground in the code's letters.
 - Welcome screen: one ground, Settings as a gear, tiles for New Project and Open on the
   first start, and a field that narrows the list of projects.
+- Search Everywhere: Match Case and Words are toggles at the end of the search field, as
+  in WebStorm. Settings has lines between its pages, its page and its buttons.
+- Dialogs fit small windows and large sizes (150 %): Settings, Search, New Project and Run
+  Configurations keep their buttons on the screen.
+- When Git does not know your name, the Commit window says how to tell it.
 - Reopen Closed Tab (Ctrl+Shift+T).
 - Recent Locations (Ctrl+Shift+E): the places you jumped from, with their code.
 - New icons for pin, Zen mode and sticky lines; View has Show or Hide Sticky Lines.
