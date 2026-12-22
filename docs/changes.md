@@ -5,6 +5,11 @@
 - The window's own title bar, as in WebStorm on Linux: the toolbar moves the window, a
   double click fills the screen, and minimize, maximize and close end it. The edges
   resize it. "Use the system title bar" in Settings gives it back to the window manager.
+- Setup at the first start, in the look of the brand: colours and size, what is on
+  the computer (Git, package managers, plugins), the name and e-mail of your commits,
+  and where to begin (New Project, Open, Clone Repository). Every step has a default,
+  and Skip setup keeps the settings as they are. Help > Run Setup Again shows it once
+  more. A window larger than its screen is made to fit, at the first start too.
 - A splash screen while the IDE starts, with the bar showing the real steps; it can be
   turned off in Settings. The window's size, and whether it filled the screen, are
   remembered.
