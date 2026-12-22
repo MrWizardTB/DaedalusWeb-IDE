@@ -1,6 +1,6 @@
 //! New projects made by each framework's own generator, as its documentation says
-//! to start one, run in the Terminal so it can ask its questions. The IDE writes
-//! no project of its own besides the empty one.
+//! to start one, run in the Terminal so it can ask its questions. The IDE's own
+//! templates are in `page.rs`.
 
 use std::path::PathBuf;
 
@@ -243,6 +243,14 @@ pub fn all() -> Vec<Generator> {
             site: "https://docs.solidjs.com/quick-start",
             command: |m, _| create(m, "solid", &[]),
         },
+        Generator {
+            id: "express",
+            name: "Express",
+            description: "A Node.js server with Express: routes, pages in Pug and a public folder. Run npm install after it.",
+            icon: "nodejs",
+            site: "https://expressjs.com/en/starter/generator.html",
+            command: |m, _| exec(m, "express-generator", &["--view=pug", "."]),
+        },
     ]
 }
 
@@ -270,6 +278,19 @@ mod tests {
             line("angular", "pnpm").unwrap(),
             "dlx @angular/cli@latest new shop --directory . --package-manager=pnpm"
         );
+    }
+
+    #[test]
+    fn express_is_made_by_its_own_generator() {
+        assert_eq!(
+            line("express", "npm").unwrap(),
+            "exec --yes -- express-generator@latest --view=pug ."
+        );
+        assert_eq!(
+            line("express", "pnpm").unwrap(),
+            "dlx express-generator@latest --view=pug ."
+        );
+        assert_eq!(line("express", "yarn"), None);
     }
 
     #[test]

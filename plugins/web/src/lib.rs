@@ -11,6 +11,7 @@ mod lexers;
 mod live;
 mod markup;
 mod packages;
+mod page;
 mod runs;
 pub mod servers;
 mod snippets;
@@ -37,6 +38,7 @@ impl Plugin for Web {
         x.core.formatters.extend(servers::formatters());
         x.core.run_types.extend(runs::all());
         x.core.generators.extend(generators::all());
+        x.core.templates.extend(page::templates());
         x.core.package_managers.extend(generators::managers());
         x.settings.push(generators::settings_page());
         x.core.generated_dirs.extend([
