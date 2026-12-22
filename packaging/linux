@@ -74,9 +74,9 @@ ln -s /opt/daedalus-web/bin/daedalus-web "$deb/usr/bin/daedalus-web"
 cp "$app/share/daedalus-web.desktop" "$deb/usr/share/applications/"
 cp "$app/share/daedalus-web.svg" "$deb/usr/share/icons/hicolor/scalable/apps/"
 # The newest glibc any packed program asks for, so an older system refuses the
-# package instead of failing when it starts.
+# package instead of failing when it starts. (objdump fails on scripts; that is fine.)
 glibc=$(find "$app/bin" "$app/lib" -type f -perm -u+x -exec objdump -T {} + 2>/dev/null |
-  grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -V | tail -1)
+  grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -V | tail -1 || true)
 [ -n "$glibc" ] || { echo "packaging/linux: could not read the glibc version (objdump?)" >&2; exit 1; }
 cat >"$deb/DEBIAN/control" <<T
 Package: daedalus-web
