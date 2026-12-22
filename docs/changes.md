@@ -94,12 +94,12 @@
   longer changes height when the caret leaves a function; Shift Shift is seen even when
   both presses come within one slow frame.
 - The status bar no longer repeats the notifications bell.
-- Themes: Dark, Light, Light with Dark Toolbar and High Contrast, or Sync with the system;
+- Themes: Dark, Light, Light with Dark Toolbar and High Contrast, or Dark and Light by the system;
   your own theme as one `.toml` file in the themes folder (the colours in use can be
   saved as a start), an accent colour of your choice, and the colour scheme of the code
   chosen apart from the theme. See the platform's docs/themes.md.
 - Fonts: any font on the computer for the code and for the interface, each with its
-  size, a fallback for the code, and ligatures on or off; fonts in the IDE's fonts folder
+  size, and ligatures on or off; fonts in the IDE's fonts folder
   are used without installing them. A font that cannot be read is named and left out.
 - Icon packs: a folder of SVG files, from the icons folder, a theme or a plugin, takes the
   place of some or all of the icons; a broken one is named and the IDE's own is kept.
@@ -118,8 +118,8 @@
   the current one, Merge, Rebase, Push, Rename, Delete), and the Remote group always.
   Deleting asks first, and asks again when the branch has commits no other branch has.
 - package.json, tsconfig.json and jsconfig.json are checked against their schemas, which
-  come with the IDE (from SchemaStore): a misspelt field or a wrong value is marked, and
-  their fields are completed. `.env` files are coloured, with their names in the outline.
+  come with the IDE (from SchemaStore): a wrong value is marked, with what was expected.
+  `.env` files are coloured, with their names in the outline.
 - XML: errors and completion from LemMinX, which comes with the IDE.
 - New pictures for 1.0.2 (`scripts/pictures` makes them from a screenshot).
 
