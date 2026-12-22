@@ -72,6 +72,10 @@ const reader = (stream, each) => {
 
 const child = spawn(process.execPath, [server, "--stdio"], { stdio: ["pipe", "pipe", "inherit"] });
 child.on("exit", (code) => process.exit(code ?? 0));
+// When the IDE goes away, the server goes too.
+const stop = () => child.kill();
+process.stdin.on("end", stop);
+for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(signal, () => (stop(), process.exit(0)));
 const toServer = writer(child.stdin);
 const toIde = writer(process.stdout);
 
