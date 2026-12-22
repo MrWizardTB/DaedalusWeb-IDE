@@ -107,8 +107,10 @@ impl Results {
 
     fn table(&mut self, ui: &mut Ui, t: &Table) {
         let p = theme::p();
+        // Rows of whole pixels, so they scroll without shaking.
+        let pitch = daedalus_ui::widgets::whole(ui, ROW);
         #[allow(clippy::cast_precision_loss)]
-        let height = (self.order.len() + 1) as f32 * ROW;
+        let height = (self.order.len() + 1) as f32 * pitch;
         let numbers = 52.0;
         let width = numbers + self.widths.iter().sum::<f32>();
         let mut sort = None;
@@ -118,20 +120,20 @@ impl Results {
             let clip = ui.clip_rect();
             let q = ui.painter();
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-            let first = (view.top() / ROW).max(0.0) as usize;
+            let first = (view.top() / pitch).max(0.0) as usize;
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-            let last = (first + (view.height() / ROW) as usize + 2).min(self.order.len());
-            let head = Rect::from_min_size(pos2(clip.left(), all.top() + view.top()), vec2(clip.width(), ROW));
+            let last = (first + (view.height() / pitch) as usize + 2).min(self.order.len());
+            let head = Rect::from_min_size(pos2(clip.left(), all.top() + view.top()), vec2(clip.width(), pitch));
             let mouse = resp.interact_pointer_pos();
             let on_head = mouse.is_some_and(|m| head.contains(m));
             for (i, row) in self.order.iter().enumerate().take(last).skip(first) {
                 #[allow(clippy::cast_precision_loss)]
-                let y = all.top() + (i + 1) as f32 * ROW;
-                let line = Rect::from_min_size(pos2(clip.left(), y), vec2(clip.width(), ROW));
+                let y = all.top() + (i + 1) as f32 * pitch;
+                let line = Rect::from_min_size(pos2(clip.left(), y), vec2(clip.width(), pitch));
                 if i % 2 == 1 {
                     q.rect_filled(line, 0.0, p.caret_line);
                 }
-                let number = pos2(all.left() + numbers - 12.0, y + ROW / 2.0);
+                let number = pos2(all.left() + numbers - 12.0, y + pitch / 2.0);
                 q.text(
                     number,
                     Align2::RIGHT_CENTER,
@@ -141,7 +143,7 @@ impl Results {
                 );
                 let mut x = all.left() + numbers;
                 for (c, w) in self.widths.iter().enumerate() {
-                    let r = Rect::from_min_size(pos2(x, y), vec2(*w, ROW));
+                    let r = Rect::from_min_size(pos2(x, y), vec2(*w, pitch));
                     x += w;
                     if r.right() < clip.left() || r.left() > clip.right() {
                         continue;
@@ -163,7 +165,7 @@ impl Results {
             q.hline(head.x_range(), head.bottom(), (1.0, p.line));
             let mut x = all.left() + numbers;
             for (c, w) in self.widths.iter().enumerate() {
-                let r = Rect::from_min_size(pos2(x, head.top()), vec2(*w, ROW));
+                let r = Rect::from_min_size(pos2(x, head.top()), vec2(*w, pitch));
                 x += w;
                 q.vline(r.left(), (all.top() + view.top())..=clip.bottom(), (1.0, p.line));
                 let sorted = self.sort.filter(|s| s.0 == c);
