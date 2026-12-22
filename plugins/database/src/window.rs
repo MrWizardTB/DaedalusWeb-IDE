@@ -3,10 +3,10 @@
 use std::collections::HashSet;
 
 use daedalus_ui::dialogs::Confirm;
-use daedalus_ui::egui::{Align2, ScrollArea, Ui, pos2, vec2};
+use daedalus_ui::egui::{Align2, ScrollArea, Ui, pos2};
 use daedalus_ui::ext::{Side, ToolWindow};
 use daedalus_ui::ide::Ide;
-use daedalus_ui::widgets::{Look, button, empty, icon_button, menu_item, row, text};
+use daedalus_ui::widgets::{empty_action, icon_button, menu_item, row, text};
 use daedalus_ui::{icons, theme};
 
 use crate::state::{self, Item, db};
@@ -185,18 +185,14 @@ impl ToolWindow for Databases {
         let d = db(&ide.env);
         if d.conns.is_empty() {
             drop(d);
-            empty(
+            if empty_action(
                 ui,
                 "No database yet",
                 "PostgreSQL, MySQL, SQLite, MongoDB, Redis, Oracle and Azure SQL.",
-            );
-            let at = ui.max_rect().center() + vec2(-70.0, 46.0);
-            let place = daedalus_ui::egui::Rect::from_min_size(at, vec2(160.0, 32.0));
-            ui.scope_builder(daedalus_ui::egui::UiBuilder::new().max_rect(place), |ui| {
-                if button(ui, "Connect to Database…", Look::Main).clicked() {
-                    connect::open(ide, None);
-                }
-            });
+                "Connect to Database…",
+            ) {
+                connect::open(ide, None);
+            }
             return;
         }
         let mut act = None;
