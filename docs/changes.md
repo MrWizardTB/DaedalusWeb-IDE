@@ -11,8 +11,8 @@
   is never written to disk.
 - Daedalus AI runs its models with llama.cpp's server, which comes with the IDE. On a
   four-thread laptop (i3-1115G4) it writes Qwen2.5-Coder-1.5B's answers at about 20
-  tokens a second and Qwen2.5-0.5B's at about 43, against 14 and 6 with the engine of
-  1.0.2. Two threads are used, so typing stays quick.
+  tokens a second, against 14 with the engine of 1.0.2, and Qwen2.5-0.5B's at about
+  43. Two threads are used, so typing stays quick.
 - Three models, by their own names, in Settings › Tools › Daedalus AI:
   Qwen2.5-Coder-1.5B-Instruct (the default and the best at code, 1.1 GB, about 1.7 GB of
   memory while in use), Qwen2.5-0.5B-Instruct (faster, 491 MB) and SmolLM2-360M-Instruct
@@ -25,6 +25,8 @@
   it is stopped by force, the model goes with it. When the
   computer has too little free memory for the model, the answer says so first instead
   of crawling silently.
+- A list's item chosen with Enter closes the list, as a click does: the next click
+  goes where it is aimed (the model picker, and every such list).
 - The Assistant has a new icon and Daedalus AI a new logo: the Daedalus maze in a
   speech bubble, its centre gold.
 - New pictures for 1.0.3, from a real answer of the Assistant, and a social kit for
