@@ -99,6 +99,7 @@ fn jest(v: &Value, root: &Path) -> TestReport {
                 file: path.clone(),
                 groups: strings(&c["ancestorTitles"]),
                 name: c["title"].as_str().unwrap_or_default().to_string(),
+                project: String::new(),
                 line: from_one(&c["location"]["line"]),
                 outcome,
                 millis: c["duration"].as_f64(),
@@ -144,6 +145,7 @@ fn playwright(v: &Value, root: &Path) -> TestReport {
                     file: file.clone(),
                     groups: groups.to_vec(),
                     name: spec["title"].as_str().unwrap_or_default().to_string(),
+                    project: t["projectName"].as_str().unwrap_or_default().to_string(),
                     line: from_one(&spec["line"]),
                     outcome,
                     millis: last["duration"].as_f64(),
@@ -243,31 +245,35 @@ pub fn plain(s: &str) -> String {
 
 /// The tests and groups a file holds: `it`, `test` and `describe` calls (with
 /// `.only`, `.skip`, `.each` and Playwright's `test.describe`), each in the groups
-/// written around it. Groups are told by how far they are indented.
+/// written around it. Groups are told by how far they are indented. A test or group
+/// whose name is filled in at run time, or is in such a group, runs as the nearest
+/// group with a plain name, or as the whole file.
 pub fn marks(text: &str) -> Vec<TestMark> {
     let mut out = Vec::new();
-    // (indent, name) of the groups open above.
-    let mut open: Vec<(usize, String)> = Vec::new();
+    // (indent, name, filled) of the groups open above.
+    let mut open: Vec<(usize, String, bool)> = Vec::new();
     for (line, l) in text.lines().enumerate() {
         let indent = l.len() - l.trim_start().len();
         let t = l.trim_start();
         let Some((group, name, filled)) = call(t) else { continue };
-        while open.last().is_some_and(|(i, _)| *i >= indent) {
+        while open.last().is_some_and(|(i, _, _)| *i >= indent) {
             open.pop();
         }
-        let mut groups: Vec<String> = open.iter().map(|(_, n)| n.clone()).collect();
+        // The groups above it up to the first one filled in at run time.
+        let plain = open.iter().take_while(|(_, _, f)| !f).count();
+        let inside_filled = plain < open.len();
+        let mut groups: Vec<String> = open[..plain].iter().map(|(_, n, _)| n.clone()).collect();
         if group {
-            open.push((indent, name.clone()));
+            open.push((indent, name.clone(), filled));
         }
-        // A name filled in at run time (`each`, `${}`) cannot be asked for: its mark
-        // runs the group it is in, or the whole file.
-        let mark = if filled {
+        let mark = if filled || inside_filled {
             let name = groups.pop().unwrap_or_default();
             TestMark {
                 line,
                 groups,
                 name,
                 group: true,
+                filled: true,
             }
         } else {
             TestMark {
@@ -275,6 +281,7 @@ pub fn marks(text: &str) -> Vec<TestMark> {
                 groups,
                 name,
                 group,
+                filled: false,
             }
         };
         out.push(mark);
@@ -283,7 +290,7 @@ pub fn marks(text: &str) -> Vec<TestMark> {
 }
 
 /// A test call at the start of `t`: whether it is a group, its name, and whether the
-/// name is filled in at run time.
+/// name is filled in at run time (`each`, a template, or not written as a string).
 fn call(t: &str) -> Option<(bool, String, bool)> {
     let head: String = t
         .chars()
@@ -297,21 +304,31 @@ fn call(t: &str) -> Option<(bool, String, bool)> {
         "it" | "test" => rest.first() == Some(&"describe"),
         _ => return None,
     };
-    if rest.iter().any(|p| {
-        !matches!(
-            *p,
-            "only" | "skip" | "todo" | "each" | "concurrent" | "describe" | "serial" | "parallel" | "fixme"
-        )
-    }) {
+    let known = [
+        "only",
+        "skip",
+        "todo",
+        "each",
+        "concurrent",
+        "describe",
+        "serial",
+        "parallel",
+        "fixme",
+    ];
+    if rest.iter().any(|p| !known.contains(p)) {
         return None;
     }
     let mut after = t[head.len()..].trim_start();
     // `.each([...])` first: the name is in the call after it.
-    if rest.contains(&"each") {
+    let each = rest.contains(&"each");
+    if each {
         after = &after[after.find(")(")? + 1..];
     }
     let after = after.strip_prefix('(')?.trim_start();
-    let q = after.chars().next().filter(|c| matches!(c, '"' | '\'' | '`'))?;
+    let Some(q) = after.chars().next().filter(|c| matches!(c, '"' | '\'' | '`')) else {
+        // A name in a variable or worked out: still a test, of no name to ask for.
+        return Some((group, String::new(), true));
+    };
     let mut name = String::new();
     let mut chars = after[1..].chars();
     loop {
@@ -321,7 +338,7 @@ fn call(t: &str) -> Option<(bool, String, bool)> {
             c => name.push(c),
         }
     }
-    let filled = rest.contains(&"each") || (q == '`' && name.contains("${"));
+    let filled = each || (q == '`' && name.contains("${"));
     Some((group, name, filled))
 }
 
@@ -369,8 +386,8 @@ pub fn only(config: &RunConfig, root: &Path, tool: &str, picks: &[TestPick]) -> 
 }
 
 /// The full name of a test as a pattern of Vitest's and Jest's `-t`: its groups
-/// and name joined by blanks; a group ends with a blank (anything in it), a test
-/// with the end. No name at all: the whole file.
+/// and name joined as the tool joins them; a group ends with that join (anything in
+/// it), a test with the end. No name at all: the whole file.
 fn pattern(p: &TestPick) -> Option<String> {
     let mut words = p.groups.clone();
     words.push(p.name.clone());
@@ -378,9 +395,11 @@ fn pattern(p: &TestPick) -> Option<String> {
     if words.is_empty() {
         return None;
     }
-    let full = escape(&words.join(" "));
+    // Jest and Vitest 3 join the names with a blank, Vitest 5 with " > ".
+    const JOIN: &str = "( | > )";
+    let full = words.iter().map(|w| escape(w)).collect::<Vec<_>>().join(JOIN);
     Some(if p.group {
-        format!("{full} ")
+        format!("{full}{JOIN}")
     } else {
         format!("{full}$")
     })
@@ -414,6 +433,7 @@ mod tests {
         let text = match name {
             "vitest" => include_str!("testdata/vitest.json"),
             "jest" => include_str!("testdata/jest.json"),
+            "projects" => include_str!("testdata/playwright-projects.json"),
             _ => include_str!("testdata/playwright.json"),
         };
         std::fs::write(&f, text).unwrap();
@@ -464,6 +484,20 @@ mod tests {
     }
 
     #[test]
+    fn each_browser_of_playwright_is_its_own_case() {
+        let r = read_fixture("playwright", "projects");
+        let mut failed: Vec<_> = r
+            .cases
+            .iter()
+            .filter(|c| c.outcome == Outcome::Failed)
+            .map(|c| c.project.as_str())
+            .collect();
+        failed.sort_unstable();
+        assert_eq!(failed, vec!["chromium", "firefox", "webkit"]);
+        assert_eq!(r.cases.len(), 9);
+    }
+
+    #[test]
     fn tests_are_found_in_their_groups() {
         let text = include_str!("testdata/math.test.js");
         let m = marks(text);
@@ -489,6 +523,26 @@ mod tests {
                 .is_some_and(|m| m.group)
         );
         assert!(marks("items.each(x)").is_empty());
+        // Inside a group filled in at run time, or named by a variable: the nearest
+        // plain group runs, or the whole file.
+        let inner = marks(
+            "describe(\"outer\", () => {\n  describe.each([1])(\"with %i\", () => {\n    it(\"works\", () => {});\n  });\n  describe(Cart.name, () => {\n    it(\"adds\", () => {});\n  });\n});\nit(title, () => {});",
+        );
+        let got: Vec<_> = inner
+            .iter()
+            .map(|m| (m.line, m.groups.join("/"), m.name.as_str(), m.group, m.filled))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                (0, String::new(), "outer", true, false),
+                (1, String::new(), "outer", true, true),
+                (2, String::new(), "outer", true, true),
+                (4, String::new(), "outer", true, true),
+                (5, String::new(), "outer", true, true),
+                (8, String::new(), "", true, true),
+            ]
+        );
     }
 
     #[test]
@@ -512,12 +566,12 @@ mod tests {
         )
         .unwrap();
         assert_eq!(one.target, "src/a.test.ts");
-        assert_eq!(one.args, "-t \"^(math adds \\(two\\) \\$1$)\"");
+        assert_eq!(one.args, "-t \"^(math( | > )adds \\(two\\) \\$1$)\"");
         assert_eq!(one.name, "math › adds (two) $1");
         let quotes = only(&c, Path::new("/p"), "jest", &[pick(&[], "it's \"x\"", false)]).unwrap();
         assert_eq!(quotes.args, "-t \"^(it.s .x.$)\"");
         let group = only(&c, Path::new("/p"), "vitest", &[pick(&[], "math", true)]).unwrap();
-        assert!(group.args.ends_with("-t \"^(math )\""));
+        assert!(group.args.ends_with("-t \"^(math( | > ))\""));
         // No name: the file alone.
         let file = only(&c, Path::new("/p"), "vitest", &[pick(&[], "", true)]).unwrap();
         assert_eq!((file.target.as_str(), file.args.as_str()), ("src/a.test.ts", ""));
