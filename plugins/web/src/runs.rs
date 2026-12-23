@@ -4,12 +4,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use daedalus_ui::platform::env::Env;
-use daedalus_ui::platform::ext::{DebugLaunch, Launch, RunConfig, RunType};
+use daedalus_ui::platform::ext::{DebugLaunch, Launch, RunConfig, RunType, TestMark, TestPick, TestReport};
 use daedalus_ui::platform::project::Project;
 use serde_json::Value;
 
 use crate::inspector::Inspector;
-use crate::{live, servers};
+use crate::{live, servers, testing};
 
 pub fn all() -> [Arc<dyn RunType>; 5] {
     // Tests before files: a test file is run as a test.
@@ -303,6 +303,7 @@ impl RunType for Tests {
         if !p.has("node_modules") {
             return Err("The packages are not installed yet. Open Packages at the right and choose Install.".into());
         }
+        let tool = test_tool(p, file);
         let mut l = match manager(p) {
             // npm would take the options for itself.
             "npm" => manager_launch(p, env, &["exec", "--no", "--"])?,
@@ -310,9 +311,49 @@ impl RunType for Tests {
             _ => manager_launch(p, env, &["exec"])?,
         };
         l.args.extend(args.iter().map(|a| (*a).to_string()));
-        l.args.push(file.into());
+        // The results as well as the usual output, into a file read when it ends; the
+        // results of a run before are gone first, so they are never shown again.
+        let report = testing::report_file(env, c);
+        if let Some(dir) = report.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        }
+        std::fs::remove_file(&report).ok();
+        let (options, vars) = testing::report_options(tool, &report);
+        l.args.extend(options);
+        l.env.extend(vars);
+        if !file.is_empty() {
+            l.args.push(file.into());
+        }
         l.args.extend(words(&c.args));
         Ok(l)
+    }
+
+    fn tests(&self, c: &RunConfig, p: &Project) -> bool {
+        test_tool(p, &c.target) != "node"
+    }
+
+    fn report(&self, c: &RunConfig, p: &Project, env: &Env) -> Option<Result<TestReport, String>> {
+        let tool = test_tool(p, &c.target);
+        (tool != "node")
+            .then(|| testing::read(tool, &testing::report_file(env, c), &p.root))
+            .flatten()
+    }
+
+    fn tests_in(&self, p: &Project, file: &Path, text: &str) -> Vec<TestMark> {
+        let rel = p.relative(file).to_string_lossy().into_owned();
+        if self.for_file(p, file).is_none() || test_tool(p, &rel) == "node" {
+            return Vec::new();
+        }
+        testing::marks(text)
+    }
+
+    fn only(&self, c: &RunConfig, p: &Project, tests: &[TestPick]) -> Option<RunConfig> {
+        let first = tests.first()?;
+        let rel = p.relative(&first.file).to_string_lossy().into_owned();
+        let tool = test_tool(p, &rel);
+        (tool != "node")
+            .then(|| testing::only(c, &p.root, tool, tests))
+            .flatten()
     }
 
     fn debug(&self, c: &RunConfig, p: &Project, env: &Env) -> Option<Result<DebugLaunch, String>> {

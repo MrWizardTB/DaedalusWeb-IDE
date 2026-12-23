@@ -19,6 +19,7 @@ mod runs;
 pub mod servers;
 mod snippets;
 mod starters;
+mod testing;
 
 use daedalus_ui::ext::{Extensions, Plugin, Preview};
 
