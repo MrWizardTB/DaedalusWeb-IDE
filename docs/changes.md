@@ -48,10 +48,10 @@
   Plugins window lists Built-in and Installed, and runs a plugin's actions and opens its
   tool windows. `daedalus-web --plugins web,database`, `--disable-plugin database` and
   `--list-plugins` choose the plugins for one start.
-- New Project sets up Vite (with TypeScript) and Express itself: it writes the project,
-  makes the Git repository, opens it and installs the packages in the Terminal. "Set up
-  by" can choose the framework's own generator instead, and its command can be copied to
-  run by hand. The other frameworks still use their generator.
+- New Project can also set up Vite (with TypeScript) and Express itself: choose Daedalus
+  under "Set up by", and it writes the project, makes the Git repository, opens it and
+  installs the packages in the Terminal. The framework's own generator stays the default,
+  and its command can be copied to run by hand. The other frameworks use their generator.
 
 - The window's own title bar, as in WebStorm on Linux: the toolbar moves the window, a
   double click fills the screen, and minimize, maximize and close end it. The edges
