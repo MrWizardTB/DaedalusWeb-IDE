@@ -8,8 +8,11 @@
   chosen, with its message beside the tree and a link to the line where it failed;
   double-click a test to go there. Run Again, Run the Failed Tests Again (the others
   keep their results), Stop, Hide Passed and Show the Output are at its top. After a
-  run the marks show passed, failed or skipped. A test whose name is filled in at run
-  time (`each`) runs with its group. Tests of Node.js itself still run in Run.
+  run the marks show passed, failed or skipped, and still find their tests after you
+  add lines above them. A test whose name is filled in at run time (`each`), or that
+  sits in such a group, runs with the nearest group that has a plain name. Playwright
+  tests run in several browsers show one row per browser. Tried with Vitest 3 and 5,
+  Jest 30 and Playwright 1.66. Tests of Node.js itself still run in Run.
 - Problems at line end: a line's error or warning is written after its code, in its
   colour, as far as there is room (Settings › Editor, or View › Show or Hide Problems
   at Line End). On by default.

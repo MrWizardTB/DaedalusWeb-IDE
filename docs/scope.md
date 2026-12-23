@@ -21,7 +21,7 @@
 | SQLite | the same | yes |
 | Oracle, Azure SQL | the same | **no**: only that the driver starts and reports a missing server |
 | Tests with Node.js | run a file | yes |
-| Tests with Vitest, Jest, Playwright | run a file, a group or one test from the margin; results in the Tests window, failed ones again | yes, 1.0.4 (Vitest 3.2, Jest 30.5, Playwright 1.66) |
+| Tests with Vitest, Jest, Playwright | run a file, a group or one test from the margin; results in the Tests window, failed ones again | yes, 1.0.4 (Vitest 3.2 and 5.1, Jest 30.5, Playwright 1.66 with several browsers) |
 | GraphQL, Dockerfile | code help | yes |
 | PostCSS | as CSS: errors, warnings, colours, completion | yes, 1.0.2 |
 | Terraform | colours; code help if you install `terraform-ls` | colours only |

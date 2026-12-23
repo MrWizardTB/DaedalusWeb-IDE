@@ -2,7 +2,7 @@
 
 # Daedalus Web 1.0.4
 
-An IDE for web pages and web apps, on the [Daedalus Platform](../DaedalusPlatform).
+An IDE for web pages and web apps, on the [Daedalus Platform](https://github.com/MrWizardTB/DaedalusPlatform).
 Free to use; the source is private ([LICENSE](LICENSE)). What is supported, and what
 never will be, is in [docs/scope.md](docs/scope.md); what is new in
 [docs/changes.md](docs/changes.md).
@@ -31,13 +31,29 @@ npm, Git and your own programs. Two exceptions: when a JSON file names a schema 
 (`$schema`), the JSON server fetches it; and once a day the IDE asks GitHub for its latest
 release, to tell you when a new version is out (Settings › System › Updates turns it off). Passwords of databases are never saved.
 
+## Install
+
+Download the package of the [latest release](https://github.com/MrWizardTB/DaedalusWeb-IDE/releases/latest)
+for 64-bit Linux, and check it against `SHA256SUMS` (`sha256sum -c SHA256SUMS --ignore-missing`).
+
+    sudo apt install ./daedalus-web-1.0.4-linux-x64.deb        # Ubuntu, Debian
+
+or, for your user only and without `sudo`, on any distribution:
+
+    tar -xzf daedalus-web-1.0.4-linux-x64.tar.gz
+    sh daedalus-web/install.sh             # into ~/.local; `install.sh --remove` takes it away
+
+Then start Daedalus Web from your apps, or with `daedalus-web`. Help › Check for Updates
+tells you when a newer version is out.
+
 ## Build
+
 
     scripts/bundle                              # Node.js servers, once; needs npm
     DAEDALUS_BUNDLED=$PWD/../.build/lib scripts/cargo-safe run -- FOLDER
     scripts/cargo-safe build --release && packaging/linux
 
-`../DaedalusPlatform` has to be beside it. All checks: `../DaedalusPlatform/scripts/check`.
+The [Daedalus Platform](https://github.com/MrWizardTB/DaedalusPlatform) has to be cloned beside it, as `../DaedalusPlatform`. All checks: `../DaedalusPlatform/scripts/check`.
 
 The package is for 64-bit Linux with glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40
 and later), because it is built on such a system; the `.deb` says so, so older systems refuse it.
