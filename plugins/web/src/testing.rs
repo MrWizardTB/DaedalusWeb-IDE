@@ -70,7 +70,7 @@ fn jest(v: &Value, root: &Path) -> TestReport {
     for file in v["testResults"].as_array().into_iter().flatten() {
         let path = PathBuf::from(file["name"].as_str().unwrap_or_default());
         let cases = file["assertionResults"].as_array().map_or(&[][..], |a| a.as_slice());
-        let message = plain(file["message"].as_str().unwrap_or_default());
+        let message = tidy(&plain(file["message"].as_str().unwrap_or_default()), root);
         // A file that did not load has no tests, and says why.
         if cases.is_empty() && file["status"] == "failed" && !message.trim().is_empty() {
             report.errors.push((Some(path.clone()), message));
@@ -95,13 +95,13 @@ fn jest(v: &Value, root: &Path) -> TestReport {
                 failed_at: (outcome == Outcome::Failed)
                     .then(|| failed_at_in(&message, root))
                     .flatten(),
+                message: tidy(&message, root),
                 file: path.clone(),
                 groups: strings(&c["ancestorTitles"]),
                 name: c["title"].as_str().unwrap_or_default().to_string(),
                 line: from_one(&c["location"]["line"]),
                 outcome,
                 millis: c["duration"].as_f64(),
-                message,
             });
         }
     }
@@ -152,7 +152,7 @@ fn playwright(v: &Value, root: &Path) -> TestReport {
                     } else {
                         None
                     },
-                    message,
+                    message: tidy(&message, root),
                 });
             }
         }
@@ -205,6 +205,21 @@ fn strings(v: &Value) -> Vec<String> {
 
 fn from_one(v: &Value) -> Option<usize> {
     v.as_u64().and_then(|l| (l as usize).checked_sub(1))
+}
+
+/// A message to read: paths in the project from its folder, and the lines of a stack
+/// that are in the packages or in Node.js itself left out.
+fn tidy(message: &str, root: &Path) -> String {
+    let root = format!("{}/", root.to_string_lossy());
+    message
+        .lines()
+        .filter(|l| {
+            let t = l.trim_start();
+            !(t.starts_with("at ") && (t.contains("/node_modules/") || t.contains("node:internal")))
+        })
+        .map(|l| l.replace(&format!("file://{root}"), "").replace(&root, ""))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Without the colours of a terminal.
@@ -419,6 +434,12 @@ mod tests {
             assert_eq!(f.name, "fails on purpose");
             assert_eq!(f.line, Some(7));
             assert_eq!(f.failed_at, Some((PathBuf::from("/project/math.test.js"), 8)));
+            assert!(
+                f.message.contains("at math.test.js:9:21") || f.message.contains("(math.test.js:9:21)"),
+                "{}",
+                f.message
+            );
+            assert!(!f.message.contains("node_modules"), "{}", f.message);
             assert!(
                 r.cases
                     .iter()
