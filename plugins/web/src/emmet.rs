@@ -1,6 +1,104 @@
-//! Abbreviations: `ul>li.item*3` and Tab.
+//! Abbreviations: `ul>li.item*3` and Tab; and Surround with Emmet.
+
+use std::path::Path;
+
+use daedalus_ui::dialogs::Ask;
+use daedalus_ui::ext::{Action, Extensions};
+use daedalus_ui::ide::{Ide, Tone};
+use daedalus_ui::platform::text::{Caret, Carets, Edit, EditKind};
 
 use crate::markup::VOID;
+
+/// The languages elements are written in.
+const MARKUP: &[&str] = &["html", "vue", "svelte", "astro", "javascriptreact", "typescriptreact"];
+
+pub fn register(x: &mut Extensions) {
+    x.actions.push(
+        Action::new("emmet-wrap", "Surround with Emmet…", "Code", "Ctrl+Alt+J", surround)
+            .editor()
+            .when(|i| {
+                i.editor()
+                    .and_then(|e| e.language_at(e.carets.primary().head))
+                    .is_some_and(|l| MARKUP.contains(&l.id))
+            }),
+    );
+}
+
+/// Asks for an abbreviation and puts the lines of the selection (or the caret's line)
+/// inside it.
+fn surround(ide: &mut Ide) {
+    let Some(e) = ide.editor() else { return };
+    let (path, version) = (e.path.clone(), e.buffer.version());
+    let r = e.carets.primary().range();
+    let (first, _) = e.buffer.line_col(r.start);
+    // A selection that ends where a line starts leaves that line out.
+    let (mut last, col) = e.buffer.line_col(r.end);
+    if col == 0 && last > first {
+        last -= 1;
+    }
+    let jsx = e.language_at(r.start).is_some_and(|l| l.id.ends_with("react"));
+    ide.dialogs.push(Box::new(Ask::new(
+        "Surround with Emmet",
+        "Abbreviation, such as ul>li* or div.card",
+        "",
+        "Surround",
+        move |ide, abbr| {
+            if let Err(e) = surround_with(ide, &path, version, (first, last), abbr, jsx) {
+                ide.note(Tone::Warning, "Nothing was surrounded", &e);
+            }
+        },
+    )));
+}
+
+fn surround_with(
+    ide: &mut Ide,
+    path: &Path,
+    version: u64,
+    (first, last): (usize, usize),
+    abbr: &str,
+    jsx: bool,
+) -> Result<(), String> {
+    let syntaxes = ide.syntaxes.clone();
+    let e = ide.editor_of(path).ok_or("The file is not open any more.")?;
+    if e.buffer.version() != version {
+        return Err("The file changed in the meantime.".into());
+    }
+    let lines: Vec<String> = (first..=last)
+        .map(|l| e.buffer.line_text(l).trim_end_matches(['\n', '\r']).to_string())
+        .collect();
+    let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+    let text = wrap(abbr, &refs, jsx)
+        .ok_or_else(|| format!("{abbr} is not an abbreviation, or there is nothing to surround."))?;
+    // Where the lines stood, the whole stands.
+    let lead: String = lines
+        .iter()
+        .find(|l| !l.trim().is_empty())
+        .map(|l| l.chars().take_while(|c| c.is_whitespace()).collect())
+        .unwrap_or_default();
+    let text = text.replace('\t', &e.rules.indent);
+    let text: Vec<String> = text
+        .lines()
+        .map(|l| {
+            if l.is_empty() {
+                String::new()
+            } else {
+                format!("{lead}{l}")
+            }
+        })
+        .collect();
+    let text = text.join("\n");
+    let at = text.find('|').map(|i| text[..i].chars().count());
+    let text = text.replacen('|', "", 1);
+    let start = e.buffer.pos(first, 0);
+    let end = e.buffer.pos(last, e.buffer.line_len(last));
+    let caret = start + at.unwrap_or(text.chars().count());
+    e.edit(&syntaxes, |b, c, _| {
+        b.apply(vec![Edit::new(start..end, text)], c, EditKind::Other);
+        *c = Carets::one(Caret::at(caret));
+    });
+    ide.focus_editor = true;
+    Ok(())
+}
 
 const TAGS: &[&str] = &[
     "a",
@@ -117,9 +215,72 @@ fn abbreviation(line: &str) -> Option<&str> {
     Some(&line[start..]).filter(|w| !w.is_empty() && depth == 0)
 }
 
+/// Puts lines inside an abbreviation (Surround with Emmet). An element with a bare `*`
+/// (`ul>li*`) is made once for each line, with the line in it; otherwise the lines go
+/// into the innermost element, keeping their own indentation. `|` marks where the caret
+/// goes, as in an expansion.
+pub fn wrap(abbr: &str, lines: &[&str], jsx: bool) -> Option<String> {
+    let abbr = abbr.trim();
+    let mut p = Parser {
+        text: abbr,
+        at: 0,
+        wrapping: true,
+    };
+    let mut nodes = p.siblings()?;
+    if p.at != abbr.len() {
+        return None;
+    }
+    // Only the lines with something on them; the indentation they share is left out.
+    let first = lines.iter().position(|l| !l.trim().is_empty())?;
+    let last = lines.iter().rposition(|l| !l.trim().is_empty())?;
+    let lines = &lines[first..=last];
+    let shared = lines
+        .iter()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| l.len() - l.trim_start().len())
+        .min()
+        .unwrap_or(0);
+    let own: Vec<String> = lines
+        .iter()
+        .map(|l| l.get(shared..).unwrap_or("").trim_end().to_string())
+        .collect();
+    // Down the last elements to the innermost; a bare `*` on the way repeats for each line.
+    let mut per_line = false;
+    let mut n = nodes.last_mut()?;
+    loop {
+        if n.times == 0 {
+            n.times = own.iter().filter(|l| !l.trim().is_empty()).count();
+            per_line = true;
+        }
+        if n.children.is_empty() {
+            break;
+        }
+        n = n.children.last_mut()?;
+    }
+    if per_line {
+        n.lines = own
+            .iter()
+            .map(|l| l.trim().to_string())
+            .filter(|l| !l.is_empty())
+            .collect();
+    } else if own.len() == 1 {
+        n.text = own[0].clone();
+    } else {
+        n.block = Some(own);
+    }
+    let mut out = String::new();
+    let mut stop = false;
+    write(&nodes, 0, 1, jsx, &mut out, &mut stop);
+    Some(out)
+}
+
 fn expand(line: &str, jsx: bool) -> Option<(usize, String)> {
     let word = abbreviation(line)?;
-    let mut p = Parser { text: word, at: 0 };
+    let mut p = Parser {
+        text: word,
+        at: 0,
+        wrapping: false,
+    };
     let nodes = p.siblings()?;
     if p.at != word.len() {
         return None;
@@ -146,11 +307,17 @@ struct Node {
     children: Vec<Node>,
     /// Round brackets: only its children count.
     group: bool,
+    /// Wrapped lines: one in each copy of the element (`li*`).
+    lines: Vec<String>,
+    /// Wrapped lines all inside the element, each on its own line.
+    block: Option<Vec<String>>,
 }
 
 struct Parser<'a> {
     text: &'a str,
     at: usize,
+    /// For Surround with Emmet: a bare `*` means "once for each line" (times 0).
+    wrapping: bool,
 }
 
 impl Parser<'_> {
@@ -233,7 +400,12 @@ impl Parser<'_> {
             }
         }
         if self.eat('*') {
-            n.times = self.word().parse().ok().filter(|t| (1..=200).contains(t))?;
+            let w = self.word();
+            n.times = match w.parse() {
+                Ok(t) if (1..=200).contains(&t) => t,
+                Err(_) if w.is_empty() && self.wrapping => 0,
+                _ => return None,
+            };
         }
         if self.eat('>') {
             n.children.append(&mut self.siblings()?);
@@ -259,7 +431,7 @@ fn write(nodes: &[Node], depth: usize, i: usize, jsx: bool, out: &mut String, st
     };
     let total: Vec<(&Node, usize)> = nodes
         .iter()
-        .flat_map(|n| (1..=n.times).map(move |t| (n, if n.times > 1 { t } else { i })))
+        .flat_map(|n| (1..=n.times.max(1)).map(move |t| (n, if n.times > 1 { t } else { i })))
         .collect();
     for (k, (n, i)) in total.into_iter().enumerate() {
         if k > 0 {
@@ -310,9 +482,26 @@ fn write(nodes: &[Node], depth: usize, i: usize, jsx: bool, out: &mut String, st
             continue;
         }
         out.push('>');
-        out.push_str(&numbered(&n.text, i));
+        if let Some(block) = &n.block {
+            out.push('\n');
+            for l in block {
+                if !l.is_empty() {
+                    out.push_str(&"\t".repeat(depth + 1));
+                    out.push_str(l);
+                }
+                out.push('\n');
+            }
+            out.push_str(&"\t".repeat(depth));
+            out.push_str(&format!("</{name}>"));
+            continue;
+        }
+        if n.lines.is_empty() {
+            out.push_str(&numbered(&n.text, i));
+        } else {
+            out.push_str(&n.lines[(i - 1) % n.lines.len()]);
+        }
         if n.children.is_empty() {
-            if n.text.is_empty() {
+            if n.text.is_empty() && n.lines.is_empty() {
                 mark(out);
             }
         } else {
@@ -412,6 +601,40 @@ pub fn css(line: &str) -> Option<(usize, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lines_are_surrounded() {
+        // One item for each line, empty lines left out.
+        assert_eq!(
+            wrap("ul.nav>li*", &["  Home", "", "  About"], false).as_deref(),
+            Some("<ul class=\"nav\">\n\t<li>Home</li>\n\t<li>About</li>\n</ul>")
+        );
+        // Deeper than the repeated one: the line goes into the innermost.
+        assert_eq!(
+            wrap("ul>li*>a", &["One", "Two"], false).as_deref(),
+            Some("<ul>\n\t<li>\n\t\t<a href=\"|\">One</a>\n\t</li>\n\t<li>\n\t\t<a href=\"\">Two</a>\n\t</li>\n</ul>")
+        );
+        // Several lines in one element keep their indentation inside it.
+        assert_eq!(
+            wrap(
+                "div.card",
+                &["    <h2>Hi</h2>", "    <p>", "      Text", "    </p>"],
+                false
+            )
+            .as_deref(),
+            Some("<div class=\"card\">\n\t<h2>Hi</h2>\n\t<p>\n\t  Text\n\t</p>\n</div>")
+        );
+        assert_eq!(
+            wrap("strong", &["word"], false).as_deref(),
+            Some("<strong>word</strong>")
+        );
+        assert_eq!(wrap("p.x", &["a"], true).as_deref(), Some("<p className=\"x\">a</p>"));
+        // Not abbreviations, or nothing to wrap.
+        assert_eq!(wrap("ul>", &["a"], false), None);
+        assert_eq!(wrap("p", &["", "  "], false), None);
+        // A bare * is only for wrapping.
+        assert_eq!(expand("li*", false), None);
+    }
 
     fn go(s: &str) -> String {
         html(s).map(|e| e.1).unwrap_or_default()

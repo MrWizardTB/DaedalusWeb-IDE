@@ -70,6 +70,7 @@ impl Plugin for Web {
         browsers::register(x);
         packages::register(x);
         npm::register(x);
+        emmet::register(x);
         http::register(x);
         colors::register(x);
         pictures::register(x);
