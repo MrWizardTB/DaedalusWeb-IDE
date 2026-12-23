@@ -28,4 +28,18 @@ if ! echo "$sha256  $build/lib/xml/lemminx" | sha256sum -c --quiet 2>/dev/null; 
   echo "$sha256  $build/lemminx/lemminx-linux-x86_64" | sha256sum -c --quiet
   install -m 755 "$build/lemminx/lemminx-linux-x86_64" "$build/lib/xml/lemminx"
 fi
+# llama.cpp's server for Daedalus AI: the archive is checked against its sum, and only
+# the server and the libraries it loads are kept (it finds them beside itself).
+. packaging/llama/llama
+if [ "$(cat "$build/lib/llama/VERSION" 2>/dev/null)" != "$version" ]; then
+  mkdir -p "$build/llama"
+  curl -fsSL --max-time 600 -o "$build/llama/llama.tar.gz" "$url"
+  echo "$sha256  $build/llama/llama.tar.gz" | sha256sum -c --quiet
+  rm -rf "$build/llama/x" "$build/lib/llama"; mkdir -p "$build/llama/x" "$build/lib/llama"
+  tar -C "$build/llama/x" -xzf "$build/llama/llama.tar.gz"
+  src=$(find "$build/llama/x" -maxdepth 2 -name llama-server -printf '%h\n' | head -1)
+  cp -P "$src"/llama-server "$src"/libllama-server-impl.so "$src"/libllama-common.so* "$src"/libmtmd.so* \
+    "$src"/libllama.so* "$src"/libggml.so* "$src"/libggml-base.so* "$src"/libggml-cpu-*.so "$src"/LICENSE "$build/lib/llama/"
+  echo "$version" >"$build/lib/llama/VERSION"
+fi
 echo '# For builds from source.' >"$build/lib/bundled.toml"

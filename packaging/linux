@@ -26,6 +26,7 @@ tar -C "$lib/node_modules" --exclude='*.map' --exclude='.bin' --exclude='.packag
   --exclude='*-win32-*.node' --exclude='*-darwin-*.node' --exclude='*-linux-arm64.node' -c . | tar -C "$app/lib/node_modules" -x
 cp -r tools "$app/lib/tools"
 mkdir -p "$app/lib/xml" && cp "$lib/xml/lemminx" "$app/lib/xml/lemminx"
+cp -rP "$lib/llama" "$app/lib/llama" && mv "$app/lib/llama/LICENSE" "$app/licenses/llama.cpp-MIT.txt"
 cp packaging/xml/LICENSE "$app/licenses/lemminx-EPL-2.0.txt"
 cp packaging/xml/README.txt "$app/licenses/lemminx.txt"
 cp LICENSE "$app/licenses/daedalus-web.txt"
@@ -38,6 +39,7 @@ cat >"$app/lib/bundled.toml" <<T
 node = "$("$app/lib/node/node" --version | tr -d v)"
 $(sed -n 's/^    "\(.*\)": "\([0-9].*\)",\{0,1\}$/\1/p' packaging/servers/package.json | while read -r m; do echo "\"$m\" = \"$(v "$m")\""; done)
 lemminx = "$(. packaging/xml/lemminx && echo "$version")"
+llama = "$(. packaging/llama/llama && echo "$version")"
 T
 cp brand/web.svg "$app/share/daedalus-web.svg"
 cat >"$app/share/daedalus-web.desktop" <<T

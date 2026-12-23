@@ -1,0 +1,6 @@
+# llama.cpp's server, as its makers build it for Linux on x86-64 (CPU only), for
+# Daedalus AI. scripts/bundle fetches this exact archive.
+version=b13565
+url=https://github.com/ggml-org/llama.cpp/releases/download/b13565/llama-b13565-bin-ubuntu-x64.tar.gz
+# Of the archive, as the release page gives it.
+sha256=154966e1b5e4378993fdf7d5258cff0c113943986776b8c982ce8ac3c25dca1b
