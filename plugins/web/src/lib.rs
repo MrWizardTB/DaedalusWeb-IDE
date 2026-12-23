@@ -11,6 +11,7 @@ mod languages;
 mod lexers;
 mod live;
 mod markup;
+mod npm;
 mod packages;
 mod page;
 mod pictures;
@@ -68,6 +69,7 @@ impl Plugin for Web {
         ]);
         browsers::register(x);
         packages::register(x);
+        npm::register(x);
         http::register(x);
         colors::register(x);
         pictures::register(x);

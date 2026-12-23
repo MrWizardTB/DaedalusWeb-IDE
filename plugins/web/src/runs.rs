@@ -22,7 +22,7 @@ pub fn all() -> [Arc<dyn RunType>; 5] {
     ]
 }
 
-const NO_NODE: &str = "Node.js was not found. Install it from nodejs.org, then start the IDE again.";
+pub(crate) const NO_NODE: &str = "Node.js was not found. Install it from nodejs.org, then start the IDE again.";
 
 pub fn manifest(p: &Project) -> Option<Value> {
     serde_json::from_str(&p.read("package.json")?).ok()

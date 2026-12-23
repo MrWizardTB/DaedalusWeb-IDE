@@ -102,6 +102,15 @@ impl ToolWindow for Packages {
         if !self.has_manifest {
             return;
         }
+        let busy = crate::npm::Outdated::of(ide).busy;
+        let tip = if busy {
+            "Looking for newer versions…"
+        } else {
+            "Check for newer versions"
+        };
+        if icon_button(ui, "search", tip, busy).clicked() && !busy {
+            crate::npm::check(ide);
+        }
         if icon_button(ui, "refresh", "Update within the wanted versions", false).clicked() {
             command(ide, "Update packages", &["update"]);
         }
@@ -193,6 +202,20 @@ impl ToolWindow for Packages {
             empty(ui, "No packages yet", "Add one with +");
             return;
         }
+        let outdated = crate::npm::Outdated::of(ide);
+        let newest: Vec<Option<String>> = self
+            .list
+            .iter()
+            .map(|l| outdated.newest(&l.name, &l.wanted).map(str::to_string))
+            .collect();
+        if !outdated.error.is_empty() {
+            let e = outdated.error.clone();
+            ui.horizontal(|ui| {
+                ui.add_space(13.0);
+                ui.label(RichText::new(format!("Newer versions were not found: {e}")).color(p.dim));
+            });
+        }
+        let mut update = None;
         ui.spacing_mut().item_spacing.y = 0.0;
         ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             for dev in [false, true] {
@@ -200,7 +223,7 @@ impl ToolWindow for Packages {
                     continue;
                 }
                 shell_label(ui, if dev { "For development" } else { "In the app" });
-                for l in self.list.iter().filter(|l| l.dev == dev) {
+                for (l, newest) in self.list.iter().zip(&newest).filter(|(l, _)| l.dev == dev) {
                     let (r, resp) = row(ui, 27.0, false, &l.name);
                     icons::mono(
                         ui.painter(),
@@ -210,9 +233,26 @@ impl ToolWindow for Packages {
                         p.dim,
                     );
                     let v = l.installed.clone().unwrap_or_else(|| l.wanted.clone());
+                    // The newest version, when the range leaves it out, after the one there is.
+                    let right = match newest {
+                        Some(n) => {
+                            text(
+                                ui.painter(),
+                                r.right_center() - vec2(14.0, 0.0),
+                                Align2::RIGHT_CENTER,
+                                &format!("→ {n}"),
+                                theme::ui(12.0),
+                                p.link,
+                                90.0,
+                            )
+                            .left()
+                                - 6.0
+                        }
+                        None => r.right() - 14.0,
+                    };
                     let e = text(
                         ui.painter(),
-                        r.right_center() - vec2(14.0, 0.0),
+                        pos2(right, r.center().y),
                         Align2::RIGHT_CENTER,
                         &v,
                         theme::ui(12.0),
@@ -228,8 +268,18 @@ impl ToolWindow for Packages {
                         p.text,
                         e.left() - r.left() - 46.0,
                     );
-                    let resp = resp.on_hover_text(format!("{} wants {}", l.name, l.wanted));
+                    let tip = match newest {
+                        Some(n) => format!("{} wants {}; {n} is out", l.name, l.wanted),
+                        None => format!("{} wants {}", l.name, l.wanted),
+                    };
+                    let resp = resp.on_hover_text(tip);
                     resp.context_menu(|ui| {
+                        if let Some(n) = newest
+                            && menu_item(ui, "refresh", &format!("Update to {n}"), "", is_name(&l.name)).clicked()
+                        {
+                            update = Some(format!("{}@{n}", l.name));
+                            ui.close();
+                        }
                         if menu_item(ui, "globe", "Show on npmjs.com", "", true).clicked() {
                             ide.open_url(&format!("https://www.npmjs.com/package/{}", l.name));
                             ui.close();
@@ -243,6 +293,10 @@ impl ToolWindow for Packages {
                 ui.add_space(6.0);
             }
         });
+        // npm keeps a package where package.json lists it (dependencies or devDependencies).
+        if let Some(to) = update {
+            command(ide, "Update packages", &["install", &to]);
+        }
     }
 }
 
