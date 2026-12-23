@@ -1,6 +1,7 @@
 # What Daedalus Web supports
 
-"Tested" means tried with the real thing for 1.0.1, on Linux; "yes, 1.0.2" was tried for 1.0.2.
+"Tested" means tried with the real thing for 1.0.1, on Linux; "yes, 1.0.2" was tried for 1.0.2,
+"yes, 1.0.3" for 1.0.3.
 
 | | How | Tested |
 |---|---|---|
@@ -25,6 +26,7 @@
 | PostCSS | as CSS: errors, warnings, colours, completion | yes, 1.0.2 |
 | Terraform | colours; code help if you install `terraform-ls` | colours only |
 | Deno | runs generators, tasks, code help if you install Deno | generators, 1.0.2 |
+| Daedalus AI | the AI Assistant window, Write Comment, code for a comment; Qwen2.5-Coder-1.5B, Qwen2.5-0.5B or SmolLM2-360M run on this computer with llama.cpp | yes, 1.0.3, on Linux x64 with a CPU; no graphics card is used |
 
 **Never here:** Python, Java, Kotlin, C#, Go, Rust, PHP and C++. They get editions of
 their own on the same platform.

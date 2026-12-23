@@ -1,6 +1,6 @@
-![Daedalus Web 1.0.2](brand/banner.png)
+![Daedalus Web 1.0.3](brand/banner.png)
 
-# Daedalus Web 1.0.2
+# Daedalus Web 1.0.3
 
 An IDE for web pages and web apps, on the [Daedalus Platform](../DaedalusPlatform).
 Free to use; the source is private ([LICENSE](LICENSE)). What is supported, and what

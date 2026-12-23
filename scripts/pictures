@@ -5,8 +5,8 @@ and story, for the version in Cargo.toml.
     scripts/pictures
 
 They are drawn from brand/pictures/window.png, the maze art in brand/pictures/art, the
-brand's fonts and its logo. Retake window.png first: the IDE at 1440x900 with report.sql
-run against a throwaway SQLite database and the Database window open, taken with
+brand's fonts and its logo. Retake window.png first: the IDE at 1440x900, for 1.0.3 with cart.ts open and the AI
+Assistant's real answer to a question about it, taken with
 ../DaedalusPlatform/scripts/look and NOCURSOR=1 so the pointer is left out. The three
 news lines are below: change them for each release.
 
@@ -22,11 +22,14 @@ from PIL import Image, ImageDraw, ImageFont
 
 # What is new, three short lines; each may wrap once.
 NEWS = [
-    "Clone, or start with Vite, Next.js, Astro and more",
-    "Split editor and soft wrap",
-    "Themes, fonts and icon packs",
+    "The AI Assistant, on your computer",
+    "Explain code, find problems, write tests",
+    "Qwen2.5-Coder with llama.cpp, no cloud",
 ]
 PILL = "Free to use"
+# The side of window.png the pictures keep when it is wider than their box: "left" (the
+# toolbar and the start of the code) or "right" (for 1.0.3, the AI Assistant).
+SHOW = "right"
 
 HERE = Path(__file__).resolve().parent.parent
 BRAND = HERE / "brand"
@@ -93,10 +96,12 @@ def rounded(im, radius):
 
 
 def window(box_w, box_h, radius):
-    """The left of the window, from its top, scaled to the box's height."""
+    """A side of the window (SHOW), from its top, scaled to the box's height."""
     w = Image.open(PICS / "window.png").convert("RGB")
     scale = box_h / w.height
-    crop = w.crop((0, 0, min(w.width, round(box_w / scale)), w.height))
+    keep = min(w.width, round(box_w / scale))
+    left = w.width - keep if SHOW == "right" else 0
+    crop = w.crop((left, 0, left + keep, w.height))
     return rounded(crop.resize((box_w, box_h), Image.LANCZOS), radius)
 
 

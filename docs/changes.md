@@ -1,5 +1,35 @@
 # Changes
 
+## 1.0.3
+
+- The AI Assistant window (right side, or View › Tool Windows): ask about your code and
+  read the answer as it is written. The selection, or the lines around the caret, go
+  with the question; the window shows which lines, and a click leaves them out. Code in
+  an answer is coloured as in the editor, with Copy and Insert at Caret (one Undo takes
+  it back). Stop ends an answer; New Chat starts over. Explain Code, Find Problems and
+  Write Tests are in Code › AI Actions. The conversation is kept while the IDE runs and
+  is never written to disk.
+- Daedalus AI runs its models with llama.cpp's server, which comes with the IDE. On a
+  four-thread laptop (i3-1115G4) it writes Qwen2.5-Coder-1.5B's answers at about 20
+  tokens a second and Qwen2.5-0.5B's at about 43, against 14 and 6 with the engine of
+  1.0.2. Two threads are used, so typing stays quick.
+- Three models, by their own names, in Settings › Tools › Daedalus AI:
+  Qwen2.5-Coder-1.5B-Instruct (the default and the best at code, 1.1 GB, about 1.7 GB of
+  memory while in use), Qwen2.5-0.5B-Instruct (faster, 491 MB) and SmolLM2-360M-Instruct
+  (the smallest, the model of 1.0.2, found again if you downloaded it). Choose the one
+  the Assistant uses; Write Comment uses whichever is already loaded. A download goes on
+  from where it stopped, and a model file you already have can be used instead, if it
+  is the same file (its SHA-256 is checked).
+- One model is in memory at a time, for every Daedalus window, and it is given back
+  after five idle minutes, or at once when the IDE ends however it ends. When the
+  computer has too little free memory for the model, the answer says so first instead
+  of crawling silently.
+- The Assistant has a new icon and Daedalus AI a new logo: the Daedalus maze in a
+  speech bubble, its centre gold.
+- New pictures for 1.0.3, from a real answer of the Assistant, and a social kit for
+  Daedalus Web (YouTube, X, Instagram, GitHub, LinkedIn) in `brand/social`, drawn with
+  the Daedalus Studio's social maker.
+
 ## 1.0.2
 
 - A steady window between monitors of different scales. On X11 the window no longer
