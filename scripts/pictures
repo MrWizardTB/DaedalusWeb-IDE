@@ -5,8 +5,9 @@ and story, for the version in Cargo.toml.
     scripts/pictures
 
 They are drawn from brand/pictures/window.png, the maze art in brand/pictures/art, the
-brand's fonts and its logo. Retake window.png first: the IDE at 1440x900, for 1.0.3 with cart.ts open and the AI
-Assistant's real answer to a question about it, taken with
+brand's fonts and its logo. Retake window.png first: the IDE at SIZE=1120x900, cropped to
+the window (34,27 to 1087,873), for 1.0.3 with cart.ts open, a real answer of the AI
+Assistant and its code put in with Insert at Caret, taken with
 ../DaedalusPlatform/scripts/look and NOCURSOR=1 so the pointer is left out. The three
 news lines are below: change them for each release.
 
