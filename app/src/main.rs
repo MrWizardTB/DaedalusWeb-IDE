@@ -22,6 +22,7 @@ fn main() {
         name: "Daedalus Web",
         folder: "Web1.0",
         version: env!("CARGO_PKG_VERSION"),
+        releases: "MrWizardTB/DaedalusWeb-IDE",
         about: "For web pages and web apps: HTML, CSS, JavaScript and TypeScript.",
         accent: Color32::from_rgb(0x5b, 0x7b, 0xff),
         tile: include_bytes!("../../brand/web.svg"),
