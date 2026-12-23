@@ -33,6 +33,12 @@ impl Plugin for Web {
     fn description(&self) -> &'static str {
         "HTML, CSS, JavaScript and TypeScript with their frameworks; npm, Node.js and tests; pages in the browser; HTTP requests."
     }
+    fn logo(&self) -> Option<&'static [u8]> {
+        Some(include_bytes!("../logo.svg"))
+    }
+    fn category(&self) -> &'static str {
+        "Languages & Frameworks"
+    }
     fn register(&self, x: &mut Extensions) {
         languages::register(&mut x.core);
         x.core.servers.extend(servers::all());

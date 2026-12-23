@@ -30,6 +30,12 @@ impl Plugin for Database {
     fn description(&self) -> &'static str {
         "PostgreSQL, MySQL, SQLite, MongoDB, Redis, Oracle and Azure SQL: tables, queries and results."
     }
+    fn logo(&self) -> Option<&'static [u8]> {
+        Some(include_bytes!("../logo.svg"))
+    }
+    fn category(&self) -> &'static str {
+        "Database Tools"
+    }
 
     fn register(&self, x: &mut Extensions) {
         for k in kinds::ALL {
