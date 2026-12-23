@@ -66,7 +66,7 @@ impl Outdated {
     /// The newest version of a package, when its range in package.json leaves it out.
     pub fn newest(&self, name: &str, range: &str) -> Option<&str> {
         let (_, latest) = self.newer.get(name)?;
-        (!allows(range, latest)?).then_some(latest.as_str())
+        leaves_out(range, latest).then_some(latest.as_str())
     }
 }
 
@@ -94,11 +94,18 @@ pub fn check(ide: &mut Ide) {
     ide.jobs.run(
         move || {
             let l = Launch::new(npm, &["outdated", "--json"]);
-            // It ends with 1 when something is outdated; the list is on its output.
-            let said = match process::output_of(&env, &l, &root, None, Duration::from_secs(120)) {
-                Ok(t) | Err(t) => t,
-            };
-            parse(&said)
+            // It ends with 1 when something is outdated; the list is on its output, and
+            // notices (a newer npm is out) may be on its errors at the same time.
+            let ran = process::outputs(&env, &l, &root, None, Duration::from_secs(120))?;
+            if ran.out.trim().is_empty() && !ran.ok {
+                let first = ran
+                    .err
+                    .lines()
+                    .map(str::trim)
+                    .find(|l| !l.is_empty() && !l.starts_with("npm notice"));
+                return Err(first.unwrap_or("npm outdated did not answer").to_string());
+            }
+            parse(&ran.out)
         },
         move |ide, r| {
             let o = Outdated::of(ide);
@@ -117,7 +124,15 @@ pub fn check(ide: &mut Ide) {
 
 /// `npm outdated --json`: each package with the version its range allows and the newest.
 fn parse(said: &str) -> Result<HashMap<String, (String, String)>, String> {
-    let said = said.trim();
+    // npm may write notices ("npm notice New major version…") around the list.
+    let lines: Vec<&str> = said.lines().collect();
+    let start = lines.iter().position(|l| l.trim_start().starts_with('{'));
+    let end = lines.iter().rposition(|l| l.trim_end().ends_with('}'));
+    let json = match (start, end) {
+        (Some(a), Some(b)) if a <= b => lines[a..=b].join("\n"),
+        _ => said.to_string(),
+    };
+    let said = json.trim();
     if said.is_empty() {
         return Ok(HashMap::new());
     }
@@ -162,6 +177,11 @@ fn allows(range: &str, version: &str) -> Option<bool> {
     if base.contains(['x', 'X', '*']) {
         return None;
     }
+    // "18" and "1.2" alone are x-ranges (18.x, 1.2.x), not exact versions.
+    let parts = base.split(['-', '+']).next()?.split('.').count();
+    if parts < 3 && matches!(sign, "" | "=" | "v") {
+        return None;
+    }
     let b = numbers(base)?;
     Some(match sign {
         "^" if b.0 > 0 => v.0 == b.0 && v >= b,
@@ -175,8 +195,16 @@ fn allows(range: &str, version: &str) -> Option<bool> {
     })
 }
 
+/// Whether a newer version is out that the range leaves out. Only newer: a range
+/// that starts above the newest (a beta of the next one) is never offered a step back.
+pub fn leaves_out(range: &str, latest: &str) -> bool {
+    let base = range.trim().trim_start_matches(|c: char| !c.is_ascii_digit());
+    let newer = numbers(latest).zip(numbers(base)).is_some_and(|(l, b)| l > b);
+    newer && allows(range, latest) == Some(false)
+}
+
 /// The range for `latest`, written as the old one was: "^5.4.0" becomes "^7.1.2".
-fn updated(range: &str, latest: &str) -> String {
+pub fn updated(range: &str, latest: &str) -> String {
     let sign: String = range.chars().take_while(|c| !c.is_ascii_digit()).collect();
     format!("{sign}{latest}")
 }
@@ -248,7 +276,7 @@ fn mark(ide: &mut Ide) {
     let mut found = Vec::new();
     for (l, at, name, range) in dependencies(&text) {
         let Some((_, latest)) = newer.get(&name) else { continue };
-        if allows(&range, latest) != Some(false) {
+        if !leaves_out(&range, latest) {
             continue;
         }
         let line = lines.get(l).copied().unwrap_or_default();
@@ -442,6 +470,16 @@ mod tests {
         ] {
             assert_eq!(allows(unread, "9.0.0"), None, "{unread}");
         }
+        // Partial versions alone are x-ranges.
+        assert_eq!(allows("18", "20.1.0"), None);
+        assert_eq!(allows("1.2", "1.3.0"), None);
+        assert_eq!(allows("^1.2", "1.9.0"), Some(true));
+        // Never a step back, nor to the same.
+        assert!(leaves_out("^5.4.0", "7.1.2"));
+        assert!(!leaves_out("^8.0.0-beta.1", "7.9.0"));
+        assert!(!leaves_out("2.0.0", "1.9.9"));
+        assert!(!leaves_out("^5.4.0", "5.9.0"));
+        assert!(!leaves_out("latest", "9.0.0"));
         assert_eq!(updated("^5.4.0", "7.1.2"), "^7.1.2");
         assert_eq!(updated("1.2.3", "2.0.0"), "2.0.0");
     }
@@ -465,6 +503,10 @@ mod tests {
 
     #[test]
     fn what_npm_says_is_read() {
+        // Notices before and after the list are not the list.
+        let noted = "npm notice\nnpm notice New major version of npm available! 10.9.2 -> 11.6.0\n{\n  \"ms\": {\"current\": \"1.0.0\", \"wanted\": \"1.0.0\", \"latest\": \"2.1.3\"}\n}\nnpm notice\n";
+        assert_eq!(parse(noted).map(|m| m["ms"].1.clone()), Ok("2.1.3".to_string()));
+
         let said = r#"{"vite": {"current": "5.4.19", "wanted": "5.4.19", "latest": "7.1.2", "dependent": "x"},
                       "a": [{"wanted": "1.0.1", "latest": "2.0.0"}, {"wanted": "1.0.0", "latest": "2.0.0"}]}"#;
         let m = parse(said).expect("reads");

@@ -48,7 +48,11 @@ fn find(language: &str, line: &str) -> Vec<(Range<usize>, Color32)> {
                 continue;
             }
         }
-        if before_ok && let Some((len, c)) = function(&line[i..]) {
+        // Only where an r or h stands (one byte), so the slice starts on a letter.
+        if before_ok
+            && matches!(b[i], b'r' | b'R' | b'h' | b'H')
+            && let Some((len, c)) = function(&line[i..])
+        {
             out.push((i..i + len, c));
             i += len;
             continue;
@@ -229,6 +233,20 @@ mod tests {
         assert!(f("&#123;").is_empty());
         assert!(f("#1234567").is_empty());
         assert!(find("markdown", "# #fff").is_empty());
+    }
+
+    #[test]
+    fn lines_with_any_letters_are_read() {
+        // Letters of more than one byte before, between and after colours.
+        assert_eq!(find("css", "/* café — 🎨 */ color: #fff;")[0].1, Color32::WHITE);
+        assert_eq!(
+            find("css", "content: \"é\"; color: rgb(1, 2, 3); /* ✓ */")[0].1,
+            Color32::from_rgb(1, 2, 3)
+        );
+        assert!(find("html", "<p>Привет — мир 🙂</p>").is_empty());
+        for line in ["é", "—", "🙂r", "ér(", "h🙂sl(", "#é", "rgb(é, 1, 2)"] {
+            find("css", line);
+        }
     }
 
     #[test]

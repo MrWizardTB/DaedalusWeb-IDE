@@ -87,8 +87,8 @@ fn surround_with(
         })
         .collect();
     let text = text.join("\n");
-    let at = text.find('|').map(|i| text[..i].chars().count());
-    let text = text.replacen('|', "", 1);
+    let at = text.find(CARET).map(|i| text[..i].chars().count());
+    let text = text.replacen(CARET, "", 1);
     let start = e.buffer.pos(first, 0);
     let end = e.buffer.pos(last, e.buffer.line_len(last));
     let caret = start + at.unwrap_or(text.chars().count());
@@ -215,10 +215,16 @@ fn abbreviation(line: &str) -> Option<&str> {
     Some(&line[start..]).filter(|w| !w.is_empty() && depth == 0)
 }
 
+/// Where the caret goes in what [`wrap`] returns: a letter no text has, so a `|` of the
+/// wrapped lines stays what it is.
+pub const CARET: char = '\u{E000}';
+/// A `|` of the wrapped lines while the element is written.
+const PIPE: char = '\u{E001}';
+
 /// Puts lines inside an abbreviation (Surround with Emmet). An element with a bare `*`
 /// (`ul>li*`) is made once for each line, with the line in it; otherwise the lines go
-/// into the innermost element, keeping their own indentation. `|` marks where the caret
-/// goes, as in an expansion.
+/// into the innermost element, keeping their own indentation. [`CARET`] marks where the
+/// caret goes. The lines are put in as they are: `$` in them is not a number.
 pub fn wrap(abbr: &str, lines: &[&str], jsx: bool) -> Option<String> {
     let abbr = abbr.trim();
     let mut p = Parser {
@@ -242,7 +248,7 @@ pub fn wrap(abbr: &str, lines: &[&str], jsx: bool) -> Option<String> {
         .unwrap_or(0);
     let own: Vec<String> = lines
         .iter()
-        .map(|l| l.get(shared..).unwrap_or("").trim_end().to_string())
+        .map(|l| l.get(shared..).unwrap_or("").trim_end().replace('|', &PIPE.to_string()))
         .collect();
     // Down the last elements to the innermost; a bare `*` on the way repeats for each line.
     let mut per_line = false;
@@ -257,6 +263,10 @@ pub fn wrap(abbr: &str, lines: &[&str], jsx: bool) -> Option<String> {
         }
         n = n.children.last_mut()?;
     }
+    // An element that holds nothing (img, br…) cannot hold the lines.
+    if VOID.contains(&if n.name.is_empty() { "div" } else { n.name.as_str() }) || n.group {
+        return None;
+    }
     if per_line {
         n.lines = own
             .iter()
@@ -264,14 +274,15 @@ pub fn wrap(abbr: &str, lines: &[&str], jsx: bool) -> Option<String> {
             .filter(|l| !l.is_empty())
             .collect();
     } else if own.len() == 1 {
-        n.text = own[0].clone();
+        // Inline, and not numbered as an abbreviation's own {text} is.
+        n.lines = own;
     } else {
         n.block = Some(own);
     }
     let mut out = String::new();
     let mut stop = false;
     write(&nodes, 0, 1, jsx, &mut out, &mut stop);
-    Some(out)
+    Some(out.replacen('|', &CARET.to_string(), 1).replace(PIPE, "|"))
 }
 
 fn expand(line: &str, jsx: bool) -> Option<(usize, String)> {
@@ -612,7 +623,9 @@ mod tests {
         // Deeper than the repeated one: the line goes into the innermost.
         assert_eq!(
             wrap("ul>li*>a", &["One", "Two"], false).as_deref(),
-            Some("<ul>\n\t<li>\n\t\t<a href=\"|\">One</a>\n\t</li>\n\t<li>\n\t\t<a href=\"\">Two</a>\n\t</li>\n</ul>")
+            Some(
+                "<ul>\n\t<li>\n\t\t<a href=\"\u{E000}\">One</a>\n\t</li>\n\t<li>\n\t\t<a href=\"\">Two</a>\n\t</li>\n</ul>"
+            )
         );
         // Several lines in one element keep their indentation inside it.
         assert_eq!(
@@ -634,6 +647,22 @@ mod tests {
         assert_eq!(wrap("p", &["", "  "], false), None);
         // A bare * is only for wrapping.
         assert_eq!(expand("li*", false), None);
+        // The wrapped text stays as it was: its | and $ too.
+        assert_eq!(
+            wrap("div", &["{a || b}"], false).as_deref(),
+            Some("<div>{a || b}</div>")
+        );
+        assert_eq!(
+            wrap("span", &["$5 or ${x}"], false).as_deref(),
+            Some("<span>$5 or ${x}</span>")
+        );
+        assert_eq!(
+            wrap("ul>li*", &["a | b", "$1"], false).as_deref(),
+            Some("<ul>\n\t<li>a | b</li>\n\t<li>$1</li>\n</ul>")
+        );
+        // Elements that hold nothing cannot surround.
+        assert_eq!(wrap("img", &["x"], false), None);
+        assert_eq!(wrap("p>br", &["x"], false), None);
     }
 
     fn go(s: &str) -> String {

@@ -25,11 +25,13 @@
   size.
 - HTTP requests: choose the environment of `{{names}}` in the Response window; sent
   requests are kept in a History tab, to show again or send again; Copy Request as cURL
-  and as fetch.
+  and as fetch. The history is kept in your own data folder, readable only by you, and
+  never in the project, since a request may carry a token.
 - The npm window lists the scripts of package.json; one click runs one. A dependency
   whose range leaves out the newest version is marked in package.json with a fix that
   updates it, and Packages shows the newer version.
-- Surround with Emmet (Ctrl+Alt+J): `ul>li*` makes an item of each selected line.
+- Surround with Emmet (Ctrl+Alt+J): `ul>li*` makes an item of each selected line. The
+  lines are put in as they are, `|` and `$` too.
 - Plugins are listed by kind with their logos. Welcome, About and Setup show the
   Daedalus name as the splash does; About credits the fonts and what each plugin brings.
 

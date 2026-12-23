@@ -126,7 +126,15 @@ struct Sent {
 
 /// The most requests the history keeps.
 const KEPT: usize = 30;
-const HISTORY: &str = ".daedalus/http-history.json";
+/// The history of a project, in the user's own data folder and never in the project:
+/// requests are kept with their {{names}} filled, private values too.
+fn history_file(data: &std::path::Path, root: &std::path::Path) -> std::path::PathBuf {
+    // FNV-1a: the same name for the same folder in every version of the IDE.
+    let sum = root.to_string_lossy().bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    });
+    data.join("http-history").join(format!("{sum:016x}.json"))
+}
 /// The chosen environment, by name.
 const CHOSEN: &str = "web.http-environment";
 
@@ -168,20 +176,26 @@ fn read_history(ide: &Ide, s: &mut State) {
         return;
     }
     s.history_read = Some(p.root.clone());
-    let v: Value = p
-        .read(HISTORY)
+    let v: Value = std::fs::read_to_string(history_file(&ide.env.data, &p.root))
+        .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default();
     s.history = v.as_array().into_iter().flatten().filter_map(Sent::from_json).collect();
 }
 
-fn write_history(root: &std::path::Path, history: &[Sent]) {
+/// Readable by its owner only, as it may hold tokens.
+fn write_history(file: &std::path::Path, history: &[Sent]) {
     let all: Vec<Value> = history.iter().map(Sent::to_json).collect();
-    let file = root.join(HISTORY);
     if let Some(d) = file.parent() {
         std::fs::create_dir_all(d).ok();
     }
-    std::fs::write(file, serde_json::to_string_pretty(&all).unwrap_or_default()).ok();
+    if std::fs::write(file, serde_json::to_string_pretty(&all).unwrap_or_default()).is_ok() {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o600)).ok();
+        }
+    }
 }
 
 /// How long ago, in words.
@@ -271,7 +285,7 @@ fn send_request(ide: &mut Ide, shared: &Shared, request: Request) {
         s.body.clear();
         s.on_history = false;
     }
-    let root = ide.project.as_ref().map(|p| p.root.clone());
+    let file = ide.project.as_ref().map(|p| history_file(&ide.env.data, &p.root));
     let sent = request.clone();
     ide.show_window("response");
     ide.focus_editor = true;
@@ -306,8 +320,8 @@ fn send_request(ide: &mut Ide, shared: &Shared, request: Request) {
                         },
                     );
                     s.history.truncate(KEPT);
-                    if let Some(root) = &root {
-                        write_history(root, &s.history);
+                    if let Some(file) = &file {
+                        write_history(file, &s.history);
                     }
                     v["kept"] = Value::Bool(true);
                     s.answer = Some(v);
@@ -672,5 +686,15 @@ mod tests {
         };
         let back = Sent::from_json(&s.to_json()).expect("reads back");
         assert_eq!((back.when, back.request), (5, r));
+    }
+
+    #[test]
+    fn the_history_is_kept_out_of_the_project() {
+        let data = std::path::Path::new("/home/u/.local/share/Daedalus/Web1.0");
+        let a = history_file(data, std::path::Path::new("/work/shop"));
+        assert!(a.starts_with(data.join("http-history")));
+        assert_eq!(a, history_file(data, std::path::Path::new("/work/shop")));
+        assert_ne!(a, history_file(data, std::path::Path::new("/work/shop2")));
+        assert_eq!(a.file_name().and_then(|n| n.to_str()).map(str::len), Some(21));
     }
 }

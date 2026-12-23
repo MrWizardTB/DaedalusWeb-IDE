@@ -22,10 +22,10 @@ fn picture_at(ide: &Ide, ed: &Editor, pos: usize) -> Option<PathBuf> {
     resolve(&name, ed.path.parent()?, root)
 }
 
-/// The text between the quotes, or the brackets of `url(…)`, around `col`, if it names a
-/// picture.
+/// The text between the quotes, or the brackets of `url(…)`, around `col` (in letters, as
+/// the editor counts), if it names a picture.
 fn named_at(line: &str, col: usize) -> Option<String> {
-    let col = col.min(line.len());
+    let col = line.char_indices().nth(col).map_or(line.len(), |c| c.0);
     let open = line[..col].rfind(['"', '\'', '`', '('])?;
     let opener = line.as_bytes()[open];
     let close_char = if opener == b'(' { ')' } else { opener as char };
@@ -78,6 +78,18 @@ mod tests {
         );
         assert_eq!(named_at(r#"<a href="page.html">"#, 12), None);
         assert_eq!(named_at(r#"<img src="https://x.org/a.png">"#, 14), None);
+    }
+
+    #[test]
+    fn places_are_counted_in_letters() {
+        // The editor gives the column in letters; letters of several bytes come before.
+        let line = r#"— 🙂 é <img src="a.png">"#;
+        let col = line.chars().position(|c| c == 'a').expect("a");
+        assert_eq!(named_at(line, col).as_deref(), Some("a.png"));
+        for col in 0..line.chars().count() + 2 {
+            named_at(line, col);
+        }
+        assert_eq!(named_at("— Hello", 3), None);
     }
 
     #[test]

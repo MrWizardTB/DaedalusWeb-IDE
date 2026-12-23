@@ -277,7 +277,10 @@ impl ToolWindow for Packages {
                         if let Some(n) = newest
                             && menu_item(ui, "refresh", &format!("Update to {n}"), "", is_name(&l.name)).clicked()
                         {
-                            update = Some(format!("{}@{n}", l.name));
+                            // The range written as before (~ stays ~), where it was listed.
+                            let range = crate::npm::updated(&l.wanted, n);
+                            let exact = !range.starts_with(|c: char| !c.is_ascii_digit());
+                            update = Some((format!("{}@{range}", l.name), l.dev, exact));
                             ui.close();
                         }
                         if menu_item(ui, "globe", "Show on npmjs.com", "", true).clicked() {
@@ -293,9 +296,16 @@ impl ToolWindow for Packages {
                 ui.add_space(6.0);
             }
         });
-        // npm keeps a package where package.json lists it (dependencies or devDependencies).
-        if let Some(to) = update {
-            command(ide, "Update packages", &["install", &to]);
+        if let Some((to, dev, exact)) = update {
+            let mut args = vec!["install"];
+            if dev {
+                args.push("-D");
+            }
+            if exact {
+                args.push("-E");
+            }
+            args.push(&to);
+            command(ide, "Update packages", &args);
         }
     }
 }
