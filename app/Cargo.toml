@@ -7,6 +7,7 @@ license-file.workspace = true
 description = "Daedalus Web: an IDE for web pages and web apps"
 
 [dependencies]
+daedalus-ai.workspace = true
 daedalus-plugin-database.workspace = true
 daedalus-plugin-web.workspace = true
 daedalus-ui.workspace = true
