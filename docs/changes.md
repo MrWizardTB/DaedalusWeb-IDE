@@ -21,7 +21,8 @@
   from where it stopped, and a model file you already have can be used instead, if it
   is the same file (its SHA-256 is checked).
 - One model is in memory at a time, for every Daedalus window, and it is given back
-  after five idle minutes, or at once when the IDE ends however it ends. When the
+  after five idle minutes, also when the IDE has been closed; if the program holding
+  it is stopped by force, the model goes with it. When the
   computer has too little free memory for the model, the answer says so first instead
   of crawling silently.
 - The Assistant has a new icon and Daedalus AI a new logo: the Daedalus maze in a
