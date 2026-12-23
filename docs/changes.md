@@ -2,6 +2,37 @@
 
 ## 1.0.2
 
+- A steady window between monitors of different scales. On X11 the window no longer
+  changes size and shakes as it crosses from one monitor to another: it keeps the scale
+  of the monitor it started on. Dragging the window follows the pointer exactly, from
+  where the button went down to where it was let go.
+- Two or three projects at once, each in its own window. Opening a project asks This
+  Window or New Window, as WebStorm does (with "Remember, don't ask again", and a
+  setting under System). A project already open in another window comes to the front
+  there. The windows share settings and recent projects without losing each other's
+  changes.
+- New Project runs the framework's generator in the Terminal by default, and shows its
+  commands in a box you can edit: add your own lines before or after, one a line. They
+  are remembered for each generator. Vite and Express can still be set up by Daedalus.
+- Daedalus AI, on this computer only: a small model (SmolLM2-360M, 389 MB, downloaded
+  once from Settings › Tools › Daedalus AI) writes a one-line comment for the code at
+  the caret (Ctrl+Alt+/) and offers code for a comment you write (Alt+\, or by itself
+  when you pause under a comment; Tab inserts, Esc dismisses). Nothing you write leaves
+  the computer. It is good at comments; its code is often wrong, so read it.
+- Colours in style sheets and markup have a swatch in the gutter; a click opens a
+  picker, and the colour is written back as it was written (#hex, rgb(), hsl()).
+  Resting the mouse on `src="…"`, `url(…)` or an imported picture shows it, with its
+  size.
+- HTTP requests: choose the environment of `{{names}}` in the Response window; sent
+  requests are kept in a History tab, to show again or send again; Copy Request as cURL
+  and as fetch.
+- The npm window lists the scripts of package.json; one click runs one. A dependency
+  whose range leaves out the newest version is marked in package.json with a fix that
+  updates it, and Packages shows the newer version.
+- Surround with Emmet (Ctrl+Alt+J): `ul>li*` makes an item of each selected line.
+- Plugins are listed by kind with their logos. Welcome, About and Setup show the
+  Daedalus name as the splash does; About credits the fonts and what each plugin brings.
+
 - Steadier scrolling and moving. The editor, the diff, the terminal, the project tree and
   the database results draw their rows whole pixels apart and scroll by whole pixels, so
   at any zoom (0.9 too) rows no longer shift by a pixel as they move. A splitter follows
