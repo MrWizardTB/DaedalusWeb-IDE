@@ -304,27 +304,48 @@ fn call(t: &str) -> Option<(bool, String, bool)> {
         "it" | "test" => rest.first() == Some(&"describe"),
         _ => return None,
     };
-    let known = [
+    // A group whose name cannot be read here still holds the tests below it: they
+    // run as the nearest group that has a plain name.
+    let unread = || if group { Some((true, String::new(), true)) } else { None };
+    // Playwright's settings for the groups of a file: not a group.
+    if rest.contains(&"configure") {
+        return None;
+    }
+    let plain = [
         "only",
         "skip",
         "todo",
-        "each",
         "concurrent",
         "describe",
         "serial",
         "parallel",
         "fixme",
+        "sequential",
+        "shuffle",
+        "fails",
     ];
-    if rest.iter().any(|p| !known.contains(p)) {
-        return None;
+    // These take their own arguments first; the name is in the call after them.
+    let curried = ["each", "skipIf", "runIf", "for"];
+    if rest.iter().any(|p| !plain.contains(p) && !curried.contains(p)) {
+        return unread();
     }
     let mut after = t[head.len()..].trim_start();
-    // `.each([...])` first: the name is in the call after it.
-    let each = rest.contains(&"each");
+    let each = rest.iter().any(|p| curried.contains(p));
     if each {
-        after = &after[after.find(")(")? + 1..];
+        match after.find(")(") {
+            Some(at) => after = &after[at + 1..],
+            // The table goes on over the next lines: a test of a name filled in.
+            None => return Some((group, String::new(), true)),
+        }
     }
-    let after = after.strip_prefix('(')?.trim_start();
+    let Some(after) = after.strip_prefix('(').map(str::trim_start) else {
+        // `describe.each`table`` and the like.
+        return if each {
+            Some((group, String::new(), true))
+        } else {
+            unread()
+        };
+    };
     let Some(q) = after.chars().next().filter(|c| matches!(c, '"' | '\'' | '`')) else {
         // A name in a variable or worked out: still a test, of no name to ask for.
         return Some((group, String::new(), true));
@@ -332,13 +353,15 @@ fn call(t: &str) -> Option<(bool, String, bool)> {
     let mut name = String::new();
     let mut chars = after[1..].chars();
     loop {
-        match chars.next()? {
-            '\\' => name.push(chars.next()?),
-            c if c == q => break,
-            c => name.push(c),
+        match chars.next() {
+            Some('\\') => name.extend(chars.next()),
+            Some(c) if c == q => break,
+            Some(c) => name.push(c),
+            // The name goes on over the next line.
+            None => return Some((group, String::new(), true)),
         }
     }
-    let filled = each || (q == '`' && name.contains("${"));
+    let filled = rest.contains(&"each") || rest.contains(&"for") || (q == '`' && name.contains("${"));
     Some((group, name, filled))
 }
 
@@ -541,6 +564,28 @@ mod tests {
                 (4, String::new(), "outer", true, true),
                 (5, String::new(), "outer", true, true),
                 (8, String::new(), "", true, true),
+            ]
+        );
+        // A table over several lines and a template table: their tests run as the group
+        // around them. A group run only if has a name of its own.
+        let odd = marks(
+            "describe(\"outer\", () => {\n  describe.each([\n    [1, 2],\n  ])(\"with %i\", (n) => {\n    it(\"works\", () => {});\n  });\n  describe.each`\n    a\n    ${1}\n  `(\"t $a\", () => {\n    it(\"too\", () => {});\n  });\n  describe.skipIf(ci)(\"local\", () => {\n    it(\"also\", () => {});\n  });\n  it.each([\n    1,\n  ])(\"many %i\", () => {});\n  test.describe.configure({ mode: \"serial\" });\n  test.beforeEach(() => {});\n});",
+        );
+        let got: Vec<_> = odd
+            .iter()
+            .map(|m| (m.line, m.name.as_str(), m.group, m.filled))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                (0, "outer", true, false),
+                (1, "outer", true, true),
+                (4, "outer", true, true),
+                (6, "outer", true, true),
+                (10, "outer", true, true),
+                (12, "local", true, false),
+                (13, "also", false, false),
+                (15, "outer", true, true),
             ]
         );
     }
