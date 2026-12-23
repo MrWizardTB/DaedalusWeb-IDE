@@ -1,5 +1,26 @@
 # Changes
 
+## 1.0.4
+
+- The Tests window, for Vitest, Jest and Playwright. Run a test file, or the green mark
+  beside any `it`, `test` or `describe` in the margin, and the window shows the files,
+  groups and tests with how each ended and how long it took. The first failure is
+  chosen, with its message beside the tree and a link to the line where it failed;
+  double-click a test to go there. Run Again, Run the Failed Tests Again (the others
+  keep their results), Stop, Hide Passed and Show the Output are at its top. After a
+  run the marks show passed, failed or skipped. A test whose name is filled in at run
+  time (`each`) runs with its group. Tests of Node.js itself still run in Run.
+- Problems at line end: a line's error or warning is written after its code, in its
+  colour, as far as there is room (Settings › Editor, or View › Show or Hide Problems
+  at Line End). On by default.
+- A tag renamed is renamed at both ends: typing in `<div>` changes `</div>` too, and
+  one Undo takes back both. HTML, JSX, TSX, Vue and Svelte, through their language
+  servers.
+- Check for Updates (Help): asks GitHub whether a newer Daedalus Web is out, and says
+  so with a link to its page. It also looks once a day by itself; Settings › System ›
+  Updates turns that off. Nothing is sent but the request, nothing is downloaded or
+  installed for you.
+
 ## 1.0.3
 
 - The AI Assistant window (right side, or View › Tool Windows): ask about your code and

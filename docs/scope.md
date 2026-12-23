@@ -1,7 +1,7 @@
 # What Daedalus Web supports
 
 "Tested" means tried with the real thing for 1.0.1, on Linux; "yes, 1.0.2" was tried for 1.0.2,
-"yes, 1.0.3" for 1.0.3.
+"yes, 1.0.3" for 1.0.3, "yes, 1.0.4" for 1.0.4.
 
 | | How | Tested |
 |---|---|---|
@@ -21,7 +21,7 @@
 | SQLite | the same | yes |
 | Oracle, Azure SQL | the same | **no**: only that the driver starts and reports a missing server |
 | Tests with Node.js | run a file | yes |
-| Tests with Vitest, Jest, Playwright | run a file | **no** |
+| Tests with Vitest, Jest, Playwright | run a file, a group or one test from the margin; results in the Tests window, failed ones again | yes, 1.0.4 (Vitest 3.2, Jest 30.5, Playwright 1.66) |
 | GraphQL, Dockerfile | code help | yes |
 | PostCSS | as CSS: errors, warnings, colours, completion | yes, 1.0.2 |
 | Terraform | colours; code help if you install `terraform-ls` | colours only |
@@ -31,5 +31,5 @@
 **Never here:** Python, Java, Kotlin, C#, Go, Rust, PHP and C++. They get editions of
 their own on the same platform.
 
-Not yet: changing rows in the result table, debugging in the browser, updates from inside
+Not yet: changing rows in the result table, debugging in the browser, installing an update from inside (Check for Updates only says one is out)
 the IDE. Packages are made for Linux; Windows and macOS are not tested.
