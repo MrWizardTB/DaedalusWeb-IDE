@@ -9,7 +9,7 @@ use daedalus_ui::ext::{Action, Extensions, Side, ToolWindow};
 use daedalus_ui::ide::{Ide, Tone};
 use daedalus_ui::platform::process;
 use daedalus_ui::theme;
-use daedalus_ui::widgets::{empty, icon_button};
+use daedalus_ui::widgets::{self, empty, icon_button};
 use serde_json::{Value, json};
 
 use crate::lexers::METHODS;
@@ -108,53 +108,171 @@ struct State {
     answer: Option<Value>,
     body: String,
     headers: bool,
+    /// The requests sent, the last first, with their answers: read from the project once.
+    history: Vec<Sent>,
+    history_read: Option<std::path::PathBuf>,
+    /// The History tab is shown, not the answer.
+    on_history: bool,
+}
+
+/// A request that was sent, and what came back.
+#[derive(Clone)]
+struct Sent {
+    /// Seconds since 1970.
+    when: u64,
+    request: Request,
+    answer: Value,
+}
+
+/// The most requests the history keeps.
+const KEPT: usize = 30;
+const HISTORY: &str = ".daedalus/http-history.json";
+/// The chosen environment, by name.
+const CHOSEN: &str = "web.http-environment";
+
+fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+impl Sent {
+    fn to_json(&self) -> Value {
+        let r = &self.request;
+        json!({"when": self.when, "method": r.method, "url": r.url, "headers": r.headers, "body": r.body, "answer": self.answer})
+    }
+    fn from_json(v: &Value) -> Option<Self> {
+        let s = |k: &str| v[k].as_str().map(str::to_string);
+        let headers = v["headers"]
+            .as_array()?
+            .iter()
+            .filter_map(|h| Some((h[0].as_str()?.to_string(), h[1].as_str()?.to_string())))
+            .collect();
+        Some(Self {
+            when: v["when"].as_u64()?,
+            request: Request {
+                method: s("method")?,
+                url: s("url")?,
+                headers,
+                body: s("body").unwrap_or_default(),
+            },
+            answer: v["answer"].clone(),
+        })
+    }
+}
+
+/// The project's history, read the first time it is needed in a project.
+fn read_history(ide: &Ide, s: &mut State) {
+    let Some(p) = &ide.project else { return };
+    if s.history_read.as_ref() == Some(&p.root) {
+        return;
+    }
+    s.history_read = Some(p.root.clone());
+    let v: Value = p
+        .read(HISTORY)
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default();
+    s.history = v.as_array().into_iter().flatten().filter_map(Sent::from_json).collect();
+}
+
+fn write_history(root: &std::path::Path, history: &[Sent]) {
+    let all: Vec<Value> = history.iter().map(Sent::to_json).collect();
+    let file = root.join(HISTORY);
+    if let Some(d) = file.parent() {
+        std::fs::create_dir_all(d).ok();
+    }
+    std::fs::write(file, serde_json::to_string_pretty(&all).unwrap_or_default()).ok();
+}
+
+/// How long ago, in words.
+fn ago(when: u64) -> String {
+    let s = now().saturating_sub(when);
+    match s {
+        0..60 => "just now".into(),
+        60..3600 => format!("{} min ago", s / 60),
+        3600..86400 => format!("{} h ago", s / 3600),
+        _ => format!("{} days ago", s / 86400),
+    }
+}
+
+/// The names of the environments in the project's files, in their order.
+fn environments(ide: &Ide) -> Vec<String> {
+    let Some(p) = &ide.project else { return Vec::new() };
+    let mut names: Vec<String> = Vec::new();
+    for f in ["http-client.env.json", "http-client.private.env.json"] {
+        let v: Value = p
+            .read(f)
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default();
+        for k in v.as_object().into_iter().flatten().map(|(k, _)| k) {
+            if !names.contains(k) {
+                names.push(k.clone());
+            }
+        }
+    }
+    names
+}
+
+/// The environment requests are sent with: the one chosen, or the first.
+fn chosen(ide: &Ide) -> Option<String> {
+    let all = environments(ide);
+    let pick = ide.settings.plugin.get(CHOSEN).filter(|c| all.contains(c)).cloned();
+    pick.or_else(|| all.into_iter().next())
 }
 
 type Shared = Arc<Mutex<State>>;
 
-/// The values of the first environment in `http-client.env.json`, and in the
+/// The values of the chosen environment in `http-client.env.json`, and in the
 /// private file beside it.
 fn environment(ide: &Ide) -> Vec<(String, String)> {
     let Some(p) = &ide.project else { return Vec::new() };
+    let Some(name) = chosen(ide) else { return Vec::new() };
     let mut out = Vec::new();
     for f in ["http-client.env.json", "http-client.private.env.json"] {
         let v: Value = p
             .read(f)
             .and_then(|t| serde_json::from_str(&t).ok())
             .unwrap_or_default();
-        for (k, v) in v
-            .as_object()
-            .and_then(|o| o.values().next()?.as_object())
-            .into_iter()
-            .flatten()
-        {
+        for (k, v) in v[name.as_str()].as_object().into_iter().flatten() {
             out.push((k.clone(), v.as_str().map_or_else(|| v.to_string(), str::to_string)));
         }
     }
     out
 }
 
+/// The request at the caret, with the chosen environment's values.
+fn here(ide: &Ide) -> Result<Request, String> {
+    let (text, line) = ide
+        .editor()
+        .map(|e| (e.buffer.rope().to_string(), e.line()))
+        .ok_or("No file is open")?;
+    request_at(&text, line, &environment(ide))
+}
+
 fn send(ide: &mut Ide, shared: &Shared) {
-    let Some((text, line)) = ide.editor().map(|e| (e.buffer.rope().to_string(), e.line())) else {
-        return;
-    };
-    let vars = environment(ide);
-    let request = match request_at(&text, line, &vars) {
+    let request = match here(ide) {
         Ok(r) => r,
         Err(e) => return ide.note(Tone::Warning, "The request was not sent", &e),
     };
+    send_request(ide, shared, request);
+}
+
+fn send_request(ide: &mut Ide, shared: &Shared, request: Request) {
     let launch = match servers::tool(&ide.env, "http.mjs", &[]) {
         Ok(l) => l,
         Err(e) => return ide.note(Tone::Error, "The request was not sent", &e),
     };
     if let Ok(mut s) = shared.lock() {
-        *s = State {
-            title: format!("{} {}", request.method, request.url),
-            busy: true,
-            headers: s.headers,
-            ..State::default()
-        };
+        read_history(ide, &mut s);
+        s.title = format!("{} {}", request.method, request.url);
+        s.busy = true;
+        s.error.clear();
+        s.answer = None;
+        s.body.clear();
+        s.on_history = false;
     }
+    let root = ide.project.as_ref().map(|p| p.root.clone());
+    let sent = request.clone();
     ide.show_window("response");
     ide.focus_editor = true;
     let (env, shared) = (ide.env.clone(), shared.clone());
@@ -171,9 +289,27 @@ fn send(ide: &mut Ide, shared: &Shared) {
             s.busy = false;
             match r {
                 Ok(v) if v["error"].is_string() => s.error = v["error"].as_str().unwrap_or_default().into(),
-                Ok(v) => {
+                Ok(mut v) => {
                     let body = v["body"].as_str().unwrap_or_default();
                     s.body = pretty(body);
+                    // The history keeps answers up to 64 KB.
+                    let mut kept = v.clone();
+                    if body.len() > 65536 {
+                        kept["body"] = Value::String(body.chars().take(65536).collect());
+                    }
+                    s.history.insert(
+                        0,
+                        Sent {
+                            when: now(),
+                            request: sent,
+                            answer: kept,
+                        },
+                    );
+                    s.history.truncate(KEPT);
+                    if let Some(root) = &root {
+                        write_history(root, &s.history);
+                    }
+                    v["kept"] = Value::Bool(true);
                     s.answer = Some(v);
                 }
                 Err(e) => s.error = e,
@@ -186,6 +322,50 @@ fn pretty(body: &str) -> String {
     match serde_json::from_str::<Value>(body) {
         Ok(v) if v.is_object() || v.is_array() => serde_json::to_string_pretty(&v).unwrap_or_else(|_| body.into()),
         _ => body.into(),
+    }
+}
+
+/// The request as a command for a terminal.
+pub fn as_curl(r: &Request) -> String {
+    let q = |s: &str| format!("'{}'", s.replace('\'', r"'\''"));
+    let mut out = format!("curl -X {} {}", r.method, q(&r.url));
+    for (n, v) in &r.headers {
+        out.push_str(&format!(" \\\n  -H {}", q(&format!("{n}: {v}"))));
+    }
+    if !r.body.is_empty() {
+        out.push_str(&format!(" \\\n  --data-raw {}", q(&r.body)));
+    }
+    out
+}
+
+/// The request as JavaScript.
+pub fn as_fetch(r: &Request) -> String {
+    let mut init = serde_json::Map::new();
+    init.insert("method".into(), Value::String(r.method.clone()));
+    if !r.headers.is_empty() {
+        let h: serde_json::Map<String, Value> = r
+            .headers
+            .iter()
+            .map(|(n, v)| (n.clone(), Value::String(v.clone())))
+            .collect();
+        init.insert("headers".into(), Value::Object(h));
+    }
+    if !r.body.is_empty() {
+        init.insert("body".into(), Value::String(r.body.clone()));
+    }
+    let init = serde_json::to_string_pretty(&Value::Object(init)).unwrap_or_default();
+    format!("await fetch({}, {init});", Value::String(r.url.clone()))
+}
+
+fn copy_as(ide: &mut Ide, curl: bool) {
+    match here(ide) {
+        Ok(r) => {
+            let text = if curl { as_curl(&r) } else { as_fetch(&r) };
+            ide.ctx.copy_text(text);
+            let what = if curl { "cURL command" } else { "fetch call" };
+            ide.note(Tone::Info, &format!("Copied as a {what}"), "");
+        }
+        Err(e) => ide.note(Tone::Warning, "Nothing was copied", &e),
     }
 }
 
@@ -205,9 +385,27 @@ impl ToolWindow for Response {
         Side::Bottom
     }
 
-    fn header(&mut self, ui: &mut Ui, _: &mut Ide) {
+    fn header(&mut self, ui: &mut Ui, ide: &mut Ide) {
+        // The environment requests are sent with, when the project has some.
+        let all = environments(ide);
+        if !all.is_empty() {
+            let now = chosen(ide).unwrap_or_default();
+            let r = ui
+                .add(egui::Button::new(RichText::new(format!("{now} ▾")).color(theme::p().dim)).frame(false))
+                .on_hover_text("The environment of {{names}}");
+            egui::Popup::menu(&r).frame(widgets::popup_frame()).show(|ui| {
+                for name in &all {
+                    let mark = if *name == now { "check" } else { "" };
+                    if widgets::menu_item(ui, mark, name, "", true).clicked() {
+                        ide.settings.plugin.insert(CHOSEN.into(), name.clone());
+                        ide.save_settings();
+                        ui.close();
+                    }
+                }
+            });
+        }
         let Ok(mut s) = self.0.lock() else { return };
-        if s.answer.is_some() {
+        if s.answer.is_some() && !s.on_history {
             if icon_button(ui, "copy", "Copy the answer", false).clicked() {
                 ui.copy_text(s.body.clone());
             }
@@ -217,15 +415,28 @@ impl ToolWindow for Response {
         }
     }
 
-    fn tabs(&mut self, ui: &mut Ui, _: &mut Ide) {
-        if let Ok(s) = self.0.lock() {
-            ui.label(RichText::new(&s.title).color(theme::p().dim));
+    fn tabs(&mut self, ui: &mut Ui, ide: &mut Ide) {
+        let Ok(mut s) = self.0.lock() else { return };
+        read_history(ide, &mut s);
+        let p = theme::p();
+        ui.spacing_mut().item_spacing.x = 0.0;
+        for (on_history, name) in [(false, "Answer"), (true, "History")] {
+            if widgets::header_tab(ui, name, s.on_history == on_history).clicked() {
+                s.on_history = on_history;
+            }
+        }
+        if !s.on_history && !s.title.is_empty() {
+            ui.add_space(12.0);
+            ui.label(RichText::new(&s.title).color(p.dim));
         }
     }
 
-    fn ui(&mut self, ui: &mut Ui, _: &mut Ide) {
+    fn ui(&mut self, ui: &mut Ui, ide: &mut Ide) {
         let p = theme::p();
         ui.painter().rect_filled(ui.available_rect_before_wrap(), 0.0, p.editor);
+        if self.0.lock().is_ok_and(|s| s.on_history) {
+            return self.history(ui, ide);
+        }
         let Ok(s) = self.0.lock() else { return };
         if s.busy {
             return empty(ui, "Waiting for the answer…", "");
@@ -294,6 +505,91 @@ impl ToolWindow for Response {
     }
 }
 
+impl Response {
+    /// The requests sent, the last first: one shows its answer again, or is sent again.
+    fn history(&mut self, ui: &mut Ui, ide: &mut Ide) {
+        let p = theme::p();
+        let list = self.0.lock().map(|s| s.history.clone()).unwrap_or_default();
+        if list.is_empty() {
+            return empty(
+                ui,
+                "No requests sent yet",
+                "Those sent with Ctrl+Enter are kept here, 30 at most.",
+            );
+        }
+        let mut show = None;
+        let mut again = None;
+        ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            for (i, h) in list.iter().enumerate() {
+                let r = &h.request;
+                let label = format!("{} {}", r.method, r.url);
+                let (rect, resp) = widgets::row(ui, 28.0, false, &label);
+                let status = h.answer["status"].as_u64().unwrap_or(0);
+                let color = match status {
+                    200..300 => p.green,
+                    300..400 => p.blue,
+                    _ => p.red,
+                };
+                let y = rect.center().y;
+                ui.painter().text(
+                    egui::pos2(rect.left() + 14.0, y),
+                    egui::Align2::LEFT_CENTER,
+                    status.to_string(),
+                    theme::semibold(12.5),
+                    color,
+                );
+                widgets::text(
+                    ui.painter(),
+                    egui::pos2(rect.left() + 56.0, y),
+                    egui::Align2::LEFT_CENTER,
+                    &label,
+                    theme::mono(12.5),
+                    p.text,
+                    rect.width() - 260.0,
+                );
+                let at = egui::pos2(rect.right() - 44.0, y);
+                ui.painter().text(
+                    at - egui::vec2(8.0, 0.0),
+                    egui::Align2::RIGHT_CENTER,
+                    format!("{} ms, {}", h.answer["ms"], ago(h.when)),
+                    theme::ui(12.0),
+                    p.dim,
+                );
+                let b = egui::Rect::from_center_size(egui::pos2(rect.right() - 22.0, y), egui::vec2(22.0, 22.0));
+                let send = ui
+                    .interact(b, resp.id.with("again"), egui::Sense::click())
+                    .on_hover_text("Send it again");
+                daedalus_ui::icons::mono(
+                    ui.painter(),
+                    "send",
+                    b.center(),
+                    14.0,
+                    if send.hovered() { p.text } else { p.dim },
+                );
+                if send.clicked() {
+                    again = Some(r.clone());
+                } else if resp.clicked() {
+                    show = Some(i);
+                }
+            }
+        });
+        if let Some(i) = show
+            && let Ok(mut s) = self.0.lock()
+            && let Some(h) = s.history.get(i).cloned()
+        {
+            s.title = format!("{} {}", h.request.method, h.request.url);
+            s.body = pretty(h.answer["body"].as_str().unwrap_or_default());
+            s.error.clear();
+            s.answer = Some(h.answer);
+            s.on_history = false;
+        }
+        if let Some(r) = again {
+            send_request(ide, &self.0, r);
+        }
+    }
+}
+
 pub fn register(x: &mut Extensions) {
     let shared = Shared::default();
     x.windows.push(Box::new(Response(shared.clone())));
@@ -308,6 +604,23 @@ pub fn register(x: &mut Extensions) {
             .is_some_and(|l| l.id == "http")
     });
     x.actions.push(a);
+    let in_http = |i: &Ide| {
+        i.editor()
+            .and_then(|e| e.language.as_ref())
+            .is_some_and(|l| l.id == "http")
+    };
+    x.actions.push(
+        Action::new("copy-as-curl", "Copy Request as cURL", "Edit", "", |i| copy_as(i, true))
+            .editor()
+            .when(in_http),
+    );
+    x.actions.push(
+        Action::new("copy-as-fetch", "Copy Request as fetch", "Edit", "", |i| {
+            copy_as(i, false)
+        })
+        .editor()
+        .when(in_http),
+    );
 }
 
 #[cfg(test)]
@@ -334,5 +647,30 @@ mod tests {
         assert_eq!(request_at(FILE, 17, &key).expect("reads").url, "http://example.org");
         assert!(request_at(FILE, 14, &[]).is_err_and(|e| e.contains("key")));
         assert!(request_at("", 0, &[]).is_err());
+    }
+
+    #[test]
+    fn requests_are_copied_as_commands() {
+        let r = Request {
+            method: "POST".into(),
+            url: "http://x.org/a?b=1".into(),
+            headers: vec![("Content-Type".into(), "application/json".into())],
+            body: "{\"n\": \"it's\"}".into(),
+        };
+        assert_eq!(
+            as_curl(&r),
+            "curl -X POST 'http://x.org/a?b=1' \\\n  -H 'Content-Type: application/json' \\\n  --data-raw '{\"n\": \"it'\\''s\"}'"
+        );
+        let f = as_fetch(&r);
+        assert!(f.starts_with("await fetch(\"http://x.org/a?b=1\", {"));
+        assert!(f.contains("\"method\": \"POST\""));
+        assert!(f.contains("\"Content-Type\": \"application/json\""));
+        let s = Sent {
+            when: 5,
+            request: r.clone(),
+            answer: json!({"status": 200}),
+        };
+        let back = Sent::from_json(&s.to_json()).expect("reads back");
+        assert_eq!((back.when, back.request), (5, r));
     }
 }

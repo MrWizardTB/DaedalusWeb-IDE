@@ -2,6 +2,7 @@
 //! browsers and starters for new projects.
 
 mod browsers;
+mod colors;
 mod emmet;
 mod generators;
 mod http;
@@ -12,6 +13,7 @@ mod live;
 mod markup;
 mod packages;
 mod page;
+mod pictures;
 mod runs;
 pub mod servers;
 mod snippets;
@@ -67,6 +69,8 @@ impl Plugin for Web {
         browsers::register(x);
         packages::register(x);
         http::register(x);
+        colors::register(x);
+        pictures::register(x);
         x.previews.push(Preview {
             languages: &["markdown"],
             ui: |ui, _, text| daedalus_ui::markdown::page(ui, text),
