@@ -3,7 +3,7 @@
 # Daedalus Web 1.0.4
 
 An IDE for web pages and web apps, on the [Daedalus Platform](https://github.com/MrWizardTB/DaedalusPlatform).
-Free to use; the source is private ([LICENSE](LICENSE)). What is supported, and what
+Free and open source, under the [MIT licence](LICENSE). What is supported, and what
 never will be, is in [docs/scope.md](docs/scope.md); what is new in
 [docs/changes.md](docs/changes.md).
 

@@ -2,6 +2,8 @@
 
 ## 1.0.4
 
+- The source is open, under the MIT licence: Daedalus Web and the Daedalus Platform it is
+  built on are on GitHub.
 - The Tests window, for Vitest, Jest and Playwright. Run a test file, or the green mark
   beside any `it`, `test` or `describe` in the margin, and the window shows the files,
   groups and tests with how each ended and how long it took. The first failure is
