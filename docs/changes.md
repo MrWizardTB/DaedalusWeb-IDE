@@ -15,8 +15,9 @@
 - Eleven more starters: Qwik, Preact, Lit, NestJS, Fastify, Hono, Electron, Tauri, a
   browser extension (WXT), a library (tsdown) and a monorepo (Turborepo). Remix is
   under React Router, which is what it became.
-- Node.js: New Project lists the versions on this computer (the PATH, nvm, n, Volta,
-  fnm, asdf, the system's and the IDE's own), newest first. A project made with
+- Node.js: New Project lists the versions on this computer: the one on the PATH, then
+  those of nvm, n, Volta, fnm and asdf (newest first), then the system's and the IDE's
+  own. A project made with
   another one keeps it: it comes first for its setup commands and its run
   configurations.
 - "Create Git repository" decides for every generator: none makes a repository of its

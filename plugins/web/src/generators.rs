@@ -186,7 +186,9 @@ fn node_versions(env: &Env) -> Vec<(String, PathBuf)> {
 
 /// The numbers of a version folder (`v20.11.1`, `24.0.0`) found in a path.
 fn version_of(path: &std::path::Path) -> Vec<u32> {
+    // From the end: the version folder is near the program, a name like 3dmax is not.
     path.components()
+        .rev()
         .filter_map(|c| c.as_os_str().to_str())
         .find(|c| c.trim_start_matches('v').starts_with(|ch: char| ch.is_ascii_digit()))
         .map(|c| {
@@ -470,9 +472,10 @@ fn expo(m: &str, _: &str, c: &Chosen) -> Option<Vec<String>> {
 fn solid(m: &str, _: &str, c: &Chosen) -> Option<Vec<String>> {
     // With the template it would ask for.
     let kind: &[&str] = match get(c, "kind", "start") {
-        "vanilla" => &["--vanilla", "-t", "basic"],
-        "library" => &["--library", "-t", "solid-lib-starter"],
-        _ => &["--solidstart", "--v2", "-t", "basic"],
+        // The long form: Bun takes -t for itself.
+        "vanilla" => &["--vanilla", "--template", "basic"],
+        "library" => &["--library", "--template", "solid-lib-starter"],
+        _ => &["--solidstart", "--v2", "--template", "basic"],
     };
     let mut args = strings(kind);
     args.push(if on(c, "typescript", true) { "--ts" } else { "--js" }.into());
@@ -1278,6 +1281,10 @@ mod tests {
         v.sort_by_key(|p| version_of(p));
         assert_eq!(v[2], PathBuf::from("/n/v24.0.0/bin/node"));
         assert_eq!(v[0], PathBuf::from("/n/v9.1.0/bin/node"));
+        assert_eq!(
+            version_of(std::path::Path::new("/home/3dmax/.nvm/versions/node/v20.1.0/bin/node")),
+            vec![20, 1, 0]
+        );
     }
 
     #[test]
