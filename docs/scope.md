@@ -26,7 +26,7 @@
 | PostCSS | as CSS: errors, warnings, colours, completion | yes, 1.0.2 |
 | Terraform | colours; code help if you install `terraform-ls` | colours only |
 | Deno | runs generators, tasks, code help if you install Deno | generators, 1.0.2 |
-| Daedalus AI | the AI Assistant window, Write Comment, code for a comment; Qwen2.5-Coder-1.5B, Qwen2.5-0.5B or SmolLM2-360M run on this computer with llama.cpp | yes, 1.0.3, on Linux x64 with a CPU; no graphics card is used. Tried in 1.0.3: asking, Stop (also while a model loads), New Chat, choosing the model by mouse and keyboard, Insert at Caret and Undo, Write Comment, Write Code, each of the three models, a model file taken from the computer, a download stopped and resumed, two windows at once |
+| Daedalus AI | the AI Assistant window, Write Comment, code for a comment; Qwen2.5-Coder-1.5B, Qwen2.5-0.5B or SmolLM2-360M run on this computer with llama.cpp; or, with the user's own key, a model of OpenRouter, Anthropic or Google over the internet (1.0.5: requests, answers and errors tried against a test server and the real services with a made-up key; answers from the real services not tried, as no key was at hand) | yes, 1.0.3, on Linux x64 with a CPU; no graphics card is used. Tried in 1.0.3: asking, Stop (also while a model loads), New Chat, choosing the model by mouse and keyboard, Insert at Caret and Undo, Write Comment, Write Code, each of the three models, a model file taken from the computer, a download stopped and resumed, two windows at once |
 
 **Never here:** Python, Java, Kotlin, C#, Go, Rust, PHP and C++. They get editions of
 their own on the same platform.

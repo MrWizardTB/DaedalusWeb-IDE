@@ -1,5 +1,36 @@
 # Changes
 
+## 1.0.5
+
+- Run configurations as in WebStorm. Run › Edit Configurations lists them by kind,
+  with Add, Remove, Copy, Save and Move Up/Down above the list. Each has its own
+  fields: an npm script chooses its script from package.json, its package manager and
+  Node options; a Node.js file its interpreter and options. All have arguments, a
+  working folder with Browse, environment variables in a table, variables from a
+  `.env` file, Allow multiple instances, and Before launch: other configurations run
+  first, in order, each having to succeed. Run, OK, Cancel and Apply at the bottom;
+  a name already used, or a configuration that runs itself first, is said before
+  anything is saved.
+- The toolbar's Run, Debug and Stop stay in place: Run becomes Rerun while it runs,
+  and Rerun restarts the same run in its tab instead of starting a second one. The
+  list offers Current File, the temporary configurations made to run a file, and Save
+  Configuration to keep one; hovering a row shows Run, Debug and Stop for it.
+- Debug for npm scripts run with npm or pnpm: the script's own Node.js programs stop
+  at breakpoints.
+- Fixed: renaming a configuration found in the project showed it twice; a
+  `.daedalus/run.toml` that could not be read was taken as empty and written over at
+  the next save (it is now said, and kept).
+- The AI Assistant can answer with a model of OpenRouter, Anthropic or Google, with
+  your own key (Settings › Tools › Daedalus AI, or the variables
+  `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`). Load Models lists the
+  company's models, to search and choose; the Assistant shows which company and
+  model answer, and its menu switches between them and the models on this computer.
+  The question, the code sent with it and the conversation go to that company, under
+  its terms. Write Comment and code offered as you type stay on this computer unless
+  you allow them to go too. Keys are kept apart from the settings, readable by you
+  only, and given to curl on its input, never on a command line. Claude models that
+  can pass a declined request to another Claude model do so, on Anthropic's side.
+
 ## 1.0.4
 
 - The source is open, under the MIT licence: Daedalus Web and the Daedalus Platform it is
