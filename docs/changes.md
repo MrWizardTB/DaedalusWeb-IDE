@@ -1,5 +1,36 @@
 # Changes
 
+## 1.0.6
+
+- New Project is wider. The list on the left can be searched and is split into New
+  Project, Frameworks, Back end, Apps, and Libraries and tools; Enter in the search
+  chooses the first match. The one chosen shows its logo, what it makes and a link to
+  its site, then its own options, then the folder it will make. The window keeps one
+  size whatever you choose.
+- Each framework's choices are its generator's own flags, so the generator asks as
+  little as it can: TypeScript or JavaScript, linter, Tailwind, router, tests,
+  templates, SvelteKit's add-ons and so on. The command shown changes with them; once
+  you edit it by hand, it is left as you wrote it. Next.js, Angular, Vite and React
+  Router can be made with an older major version.
+- Eleven more starters: Qwik, Preact, Lit, NestJS, Fastify, Hono, Electron, Tauri, a
+  browser extension (WXT), a library (tsdown) and a monorepo (Turborepo). Remix is
+  under React Router, which is what it became.
+- Node.js: New Project lists the versions on this computer (the PATH, nvm, n, Volta,
+  fnm, asdf, the system's and the IDE's own), newest first. A project made with
+  another one keeps it: it comes first for its setup commands and its run
+  configurations.
+- "Create Git repository" decides for every generator: none makes a repository of its
+  own. A generator that does not install its packages is followed by an install.
+- Settings has more pages: Code Editing, Code Style (indents, tab size, line length
+  and quotes per language, kept in the project's `.editorconfig` and used by Reformat
+  and Prettier), File Encodings, File Types (names that open as another language;
+  names left out of the Project window and searches), Live Templates (your own
+  snippets with `$NAME$` places, and ready ones for JavaScript and React), and Inlay
+  Hints by kind. The tree folds its groups and remembers them; the window is larger.
+- Fixed: a file's byte-order mark was dropped when it was saved; `.editorconfig`'s
+  `end_of_line` was not written on save; the status bar's indentation changed back
+  while typing.
+
 ## 1.0.5
 
 - Run configurations as in WebStorm. Run › Edit Configurations lists them by kind,
