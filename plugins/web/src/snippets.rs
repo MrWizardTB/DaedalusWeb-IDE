@@ -1,54 +1,104 @@
-//! Short words that Tab makes into code.
+//! Live templates: short words that Tab makes into code (Settings › Editor › Live
+//! Templates). `$NAME$` is a place to fill in, `$NAME:text$` one that shows `text`,
+//! `$END$` where the caret goes last.
 
-use crate::emmet;
+use daedalus_ui::platform::ext::LiveTemplate;
 
-const SCRIPT: &[(&str, &str)] = &[
-    ("log", "console.log(|);"),
-    ("err", "console.error(|);"),
-    ("imp", "import { | } from \"\";"),
-    ("imd", "import | from \"\";"),
-    ("exp", "export { | };"),
-    ("fn", "function |() {\n\t\n}"),
-    ("afn", "async function |() {\n\t\n}"),
-    ("arrow", "const | = () => {\n\t\n};"),
-    ("iff", "if (|) {\n\t\n}"),
-    ("ife", "if (|) {\n\t\n} else {\n\t\n}"),
-    ("fori", "for (let i = 0; i < |.length; i += 1) {\n\t\n}"),
-    ("forof", "for (const item of |) {\n\t\n}"),
-    ("tryc", "try {\n\t|\n} catch (error) {\n\tconsole.error(error);\n}"),
-    ("prom", "new Promise((resolve, reject) => {\n\t|\n});"),
+const SCRIPTS: &[&str] = &["javascript", "javascriptreact", "typescript", "typescriptreact"];
+const JSX: &[&str] = &["javascriptreact", "typescriptreact"];
+
+const SCRIPT: &[(&str, &str, &str)] = &[
+    ("log", "console.log()", "console.log($END$);"),
+    ("err", "console.error()", "console.error($END$);"),
+    (
+        "imp",
+        "import { … } from \"…\"",
+        "import { $NAMES$ } from \"$MODULE$\";$END$",
+    ),
+    ("imd", "import … from \"…\"", "import $NAME$ from \"$MODULE$\";$END$"),
+    ("exp", "export { … }", "export { $NAMES$ };$END$"),
+    ("fn", "function", "function $NAME$($PARAMETERS$) {\n\t$END$\n}"),
+    (
+        "afn",
+        "async function",
+        "async function $NAME$($PARAMETERS$) {\n\t$END$\n}",
+    ),
+    (
+        "arrow",
+        "const … = () => {}",
+        "const $NAME$ = ($PARAMETERS$) => {\n\t$END$\n};",
+    ),
+    ("iff", "if", "if ($CONDITION$) {\n\t$END$\n}"),
+    ("ife", "if … else", "if ($CONDITION$) {\n\t$END$\n} else {\n\t\n}"),
+    (
+        "fori",
+        "for with an index",
+        "for (let $I:i$ = 0; $I$ < $LIST:items$.length; $I$ += 1) {\n\t$END$\n}",
+    ),
+    (
+        "forof",
+        "for … of",
+        "for (const $ITEM:item$ of $LIST:items$) {\n\t$END$\n}",
+    ),
+    (
+        "tryc",
+        "try … catch",
+        "try {\n\t$END$\n} catch (error) {\n\tconsole.error(error);\n}",
+    ),
+    (
+        "prom",
+        "new Promise",
+        "new Promise((resolve, reject) => {\n\t$END$\n});",
+    ),
     (
         "fetchj",
-        "const response = await fetch(\"|\");\nconst data = await response.json();",
+        "fetch JSON",
+        "const response = await fetch(\"$URL$\");\nconst $DATA:data$ = await response.json();$END$",
     ),
-    ("desc", "describe(\"|\", () => {\n\t\n});"),
-    ("test", "test(\"|\", () => {\n\t\n});"),
+    ("desc", "describe(\"…\")", "describe(\"$NAME$\", () => {\n\t$END$\n});"),
+    ("test", "test(\"…\")", "test(\"$NAME$\", () => {\n\t$END$\n});"),
 ];
 
-const REACT: &[(&str, &str)] = &[
-    ("rfc", "export function |() {\n\treturn (\n\t\t<div></div>\n\t);\n}"),
-    ("us", "const [|, set] = useState();"),
-    ("ue", "useEffect(() => {\n\t|\n}, []);"),
-    ("um", "const | = useMemo(() => , []);"),
-    ("ucb", "const | = useCallback(() => {\n\t\n}, []);"),
-    ("ur", "const | = useRef(null);"),
+const REACT: &[(&str, &str, &str)] = &[
+    (
+        "rfc",
+        "React function component",
+        "export function $NAME:Component$() {\n\treturn (\n\t\t<div>$END$</div>\n\t);\n}",
+    ),
+    (
+        "us",
+        "useState",
+        "const [$VALUE:value$, $SETTER:setValue$] = useState($INITIAL$);$END$",
+    ),
+    ("ue", "useEffect", "useEffect(() => {\n\t$END$\n}, [$DEPENDENCIES$]);"),
+    (
+        "um",
+        "useMemo",
+        "const $NAME$ = useMemo(() => $VALUE$, [$DEPENDENCIES$]);$END$",
+    ),
+    (
+        "ucb",
+        "useCallback",
+        "const $NAME$ = useCallback(($PARAMETERS$) => {\n\t$END$\n}, [$DEPENDENCIES$]);",
+    ),
+    ("ur", "useRef", "const $NAME$ = useRef($INITIAL:null$);$END$"),
 ];
 
-/// Only a word that begins its line, so names in code stay names.
-fn find(line: &str, all: &[&[(&str, &str)]]) -> Option<(usize, String)> {
-    let word = line.trim_start();
-    all.iter()
-        .flat_map(|l| l.iter())
-        .find(|s| s.0 == word)
-        .map(|s| (word.len(), s.1.to_string()))
-}
-
-pub fn script(line: &str) -> Option<(usize, String)> {
-    find(line, &[SCRIPT])
-}
-
-pub fn react(line: &str) -> Option<(usize, String)> {
-    find(line, &[SCRIPT, REACT]).or_else(|| emmet::jsx(line))
+pub fn templates() -> Vec<LiveTemplate> {
+    let make = |group: &str, languages: &[&str], list: &[(&str, &str, &str)]| {
+        list.iter()
+            .map(|(abbr, description, text)| LiveTemplate {
+                group: group.into(),
+                abbr: (*abbr).into(),
+                description: (*description).into(),
+                text: (*text).into(),
+                languages: languages.iter().map(|l| (*l).to_string()).collect(),
+            })
+            .collect::<Vec<_>>()
+    };
+    let mut all = make("JavaScript", SCRIPTS, SCRIPT);
+    all.extend(make("React", JSX, REACT));
+    all
 }
 
 #[cfg(test)]
@@ -56,13 +106,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn short_words_become_code() {
-        assert_eq!(script("  log"), Some((3, "console.log(|);".into())));
-        assert_eq!(script("a.log"), None);
-        assert!(react("us").is_some_and(|s| s.1.contains("useState")));
-        assert!(react("p").is_some(), "tags still work");
-        for (n, t) in SCRIPT.iter().chain(REACT) {
-            assert_eq!(t.matches('|').count(), 1, "{n} says where the caret goes");
+    fn every_template_has_its_end_and_reads_well_when_skipped() {
+        for t in templates() {
+            let (text, places, end) = t.expand();
+            assert!(end.is_some(), "{} says where the caret goes", t.abbr);
+            assert!(!text.contains('$'), "{}: {text}", t.abbr);
+            for p in &places {
+                let shown: Vec<String> = p
+                    .iter()
+                    .map(|r| text.chars().skip(r.start).take(r.len()).collect())
+                    .collect();
+                assert!(
+                    shown.windows(2).all(|w| w[0] == w[1]),
+                    "{}: a name shows the same",
+                    t.abbr
+                );
+            }
         }
+        let fori = templates().into_iter().find(|t| t.abbr == "fori").expect("fori");
+        assert_eq!(fori.expand().0, "for (let i = 0; i < items.length; i += 1) {\n\t\n}");
     }
 }

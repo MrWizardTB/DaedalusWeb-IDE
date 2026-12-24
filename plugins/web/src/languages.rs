@@ -5,7 +5,7 @@ use std::sync::Arc;
 use daedalus_ui::icons;
 use daedalus_ui::platform::ext::{FileIcon, FileType, Language, Registry};
 
-use crate::{emmet, lexers, markup, snippets};
+use crate::{emmet, lexers, markup};
 
 macro_rules! icon {
     ($name:literal) => {
@@ -267,7 +267,6 @@ fn javascript(id: &'static str, name: &'static str, extensions: &'static [&'stat
         icon: Some(icon),
         on_type: Some(markup::jsx),
         opens: Some(markup::opens_jsx),
-        expand: Some(snippets::script),
         ..Language::default()
     }
 }
@@ -338,9 +337,9 @@ fn css(id: &'static str, name: &'static str, extensions: &'static [&'static str]
 
 pub fn all() -> Vec<Language> {
     let mut jsx = javascript("javascriptreact", "JavaScript JSX", &["jsx"], icon!("react"));
-    jsx.expand = Some(snippets::react);
+    jsx.expand = Some(emmet::jsx);
     let mut tsx = typescript("typescriptreact", "TypeScript JSX", &["tsx"], icon!("react"), true);
-    tsx.expand = Some(snippets::react);
+    tsx.expand = Some(emmet::jsx);
     vec![
         html("html", "HTML", &["html", "htm", "xhtml"], icon!("html")),
         Language {

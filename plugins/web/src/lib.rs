@@ -51,6 +51,7 @@ impl Plugin for Web {
         x.core.generators.extend(generators::all());
         x.core.templates.extend(page::templates());
         x.core.package_managers.extend(generators::managers());
+        x.core.live_templates.extend(snippets::templates());
         x.settings.push(generators::settings_page());
         // The Node.js that comes with Daedalus Web, for computers without one.
         x.core.bundled_path.push("node");
