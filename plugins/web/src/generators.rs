@@ -153,7 +153,8 @@ fn node_versions(env: &Env) -> Vec<(String, PathBuf)> {
             .flatten()
             .map(|e| e.path().join(inner).join(exe))
             .collect();
-        found.sort();
+        // The newest first, by number: 24 before 9.
+        found.sort_by_key(|p| version_of(p));
         nodes.extend(found.into_iter().rev());
     }
     nodes.extend(["/usr/local/bin/node", "/usr/bin/node"].map(PathBuf::from));
@@ -181,6 +182,20 @@ fn node_versions(env: &Env) -> Vec<(String, PathBuf)> {
         out.push((name, dir.to_path_buf()));
     }
     out
+}
+
+/// The numbers of a version folder (`v20.11.1`, `24.0.0`) found in a path.
+fn version_of(path: &std::path::Path) -> Vec<u32> {
+    path.components()
+        .filter_map(|c| c.as_os_str().to_str())
+        .find(|c| c.trim_start_matches('v').starts_with(|ch: char| ch.is_ascii_digit()))
+        .map(|c| {
+            c.trim_start_matches('v')
+                .split('.')
+                .map(|n| n.parse().unwrap_or(0))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn strings(a: &[&str]) -> Vec<String> {
@@ -426,10 +441,14 @@ fn vue(m: &str, _: &str, c: &Chosen) -> Option<Vec<String>> {
     } else {
         features
     };
-    create(m, "vue", c, &features)
+    Some(then_install(m, create(m, "vue", c, &features)?))
 }
 
 fn react_router(m: &str, _: &str, c: &Chosen) -> Option<Vec<String>> {
+    // It takes no Deno for its package manager.
+    if m == "deno" {
+        return None;
+    }
     create(
         m,
         "react-router",
@@ -475,6 +494,10 @@ fn express(m: &str, _: &str, c: &Chosen) -> Option<Vec<String>> {
 }
 
 fn nest(m: &str, name: &str, c: &Chosen) -> Option<Vec<String>> {
+    // It takes no Deno for its package manager.
+    if m == "deno" {
+        return None;
+    }
     let mut args = strings(&["new", name, "--directory", ".", "--skip-git", "--package-manager", m]);
     args.push(format!(
         "--language={}",
@@ -532,6 +555,10 @@ fn tauri(m: &str, name: &str, c: &Chosen) -> Option<Vec<String>> {
 }
 
 fn extension(m: &str, _: &str, c: &Chosen) -> Option<Vec<String>> {
+    // It takes no Deno for its package manager.
+    if m == "deno" {
+        return None;
+    }
     let ui = get(c, "ui", "vanilla");
     let args = strings(&["init", ".", "--template", ui, "--pm", m, "--no-git"]);
     Some(then_install(m, exec(m, "wxt", c, &args)?))
@@ -543,6 +570,10 @@ fn library(m: &str, _: &str, c: &Chosen) -> Option<Vec<String>> {
 }
 
 fn monorepo(m: &str, _: &str, c: &Chosen) -> Option<Vec<String>> {
+    // It takes no Deno for its package manager.
+    if m == "deno" {
+        return None;
+    }
     create(
         m,
         "turbo",
@@ -631,7 +662,8 @@ fn entries() -> Vec<Entry> {
                 check("app", "App Router", "true"),
                 check("src", "Code in a src folder", "false"),
             ],
-            versions: &["latest", "15", "14"],
+            // 14 asks about the import alias, and no flag answers it.
+            versions: &["latest", "15"],
             command: nextjs,
             makes: &["app/", "next.config.ts", "package.json", "public/", "tsconfig.json"],
             vars: &[],
@@ -1154,8 +1186,12 @@ mod tests {
     #[test]
     #[ignore]
     fn print_lines() {
+        let with = |pairs: &[(&str, &str)], base: &Chosen| {
+            let mut c = base.clone();
+            c.extend(pairs.iter().map(|(k, v)| ((*k).to_string(), (*v).to_string())));
+            c
+        };
         for m in more() {
-            let mut lines = vec![(m.command)("npm", "shop", &Chosen::new())];
             let mut other = Chosen::new();
             for o in &m.options {
                 let v = if o.values.is_empty() {
@@ -1166,14 +1202,20 @@ mod tests {
                 other.insert(o.id.into(), v.into());
             }
             other.insert("git".into(), "false".into());
-            if let Some(v) = m.versions.get(1) {
-                other.insert("version".into(), (*v).into());
+            let mut lines = vec![
+                ("npm", "default".to_string(), Chosen::new()),
+                ("npm", "other".to_string(), other.clone()),
+                ("bun", "default".to_string(), Chosen::new()),
+            ];
+            for v in m.versions.iter().skip(1) {
+                lines.push(("npm", format!("v{v}"), with(&[("version", v)], &Chosen::new())));
+                lines.push(("npm", format!("v{v}-other"), with(&[("version", v)], &other)));
             }
-            if !other.is_empty() {
-                lines.push((m.command)("npm", "shop", &other));
-            }
-            for (i, l) in lines.into_iter().enumerate() {
-                println!("LINE {} {} npm {}", m.id, i, l.unwrap().join(" "));
+            for (pm, what, c) in lines {
+                if let Some(l) = (m.command)(pm, "shop", &c) {
+                    let vars: String = m.vars.iter().map(|(k, v)| format!("export {k}={v}; ")).collect();
+                    println!("LINE {} {what}-{pm} {vars}{pm} {}", m.id, l.join(" "));
+                }
             }
         }
     }
@@ -1224,6 +1266,26 @@ mod tests {
                 assert!((g.command)(m, "shop").is_some(), "{} {m}", g.id);
             }
         }
+    }
+
+    #[test]
+    fn versions_sort_by_number() {
+        let mut v = [
+            PathBuf::from("/n/v9.1.0/bin/node"),
+            PathBuf::from("/n/v24.0.0/bin/node"),
+            PathBuf::from("/n/v20.11.1/bin/node"),
+        ];
+        v.sort_by_key(|p| version_of(p));
+        assert_eq!(v[2], PathBuf::from("/n/v24.0.0/bin/node"));
+        assert_eq!(v[0], PathBuf::from("/n/v9.1.0/bin/node"));
+    }
+
+    #[test]
+    fn deno_only_where_the_tool_takes_it() {
+        for id in ["react-router", "nestjs", "extension", "turborepo"] {
+            assert_eq!(line(id, "deno"), None, "{id}");
+        }
+        assert!(line("hono", "deno").is_some());
     }
 
     #[test]
