@@ -12,7 +12,7 @@ use crate::page::escape;
 pub fn vite() -> Starter {
     Starter {
         about: "Vite with TypeScript: a page, its styles and a counter",
-        generator: "Asks: React, Vue, Svelte, Solid, Preact, Lit or TypeScript",
+        generator: "The framework and language chosen below",
         files: vite_files,
         open: "src/main.ts",
     }
@@ -21,7 +21,7 @@ pub fn vite() -> Starter {
 pub fn express() -> Starter {
     Starter {
         about: "Express 5: a server with a JSON route and a page in public",
-        generator: "Express 4 with Pug pages; install its packages after it",
+        generator: "Express 4, with the pages chosen below",
         files: express_files,
         open: "src/server.js",
     }

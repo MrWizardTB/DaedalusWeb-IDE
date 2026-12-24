@@ -753,6 +753,16 @@ pub fn register(r: &mut Registry) {
         icon!("http"),
         icon!("nuxt"),
         icon!("expo"),
+        icon!("qwik"),
+        icon!("electron"),
+        icon!("nestjs"),
+        icon!("fastify"),
+        icon!("hono"),
+        icon!("lit"),
+        icon!("preact"),
+        icon!("tauri"),
+        icon!("turborepo"),
+        icon!("wxt"),
     ] {
         icons::add(i.key, i.light, i.dark);
     }

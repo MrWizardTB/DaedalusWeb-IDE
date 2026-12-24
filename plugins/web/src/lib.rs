@@ -49,6 +49,8 @@ impl Plugin for Web {
         x.core.formatters.extend(servers::formatters());
         x.core.run_types.extend(runs::all());
         x.core.generators.extend(generators::all());
+        x.core.generator_more.extend(generators::more());
+        x.core.runtimes.push(generators::runtimes());
         x.core.templates.extend(page::templates());
         x.core.package_managers.extend(generators::managers());
         x.core.live_templates.extend(snippets::templates());
