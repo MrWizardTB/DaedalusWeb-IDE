@@ -4,7 +4,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use daedalus_ui::platform::env::Env;
-use daedalus_ui::platform::ext::{DebugLaunch, Launch, RunConfig, RunType, TestMark, TestPick, TestReport};
+use daedalus_ui::platform::ext::{
+    DebugLaunch, FieldKind, Launch, RunConfig, RunField, RunType, TestMark, TestPick, TestReport,
+};
 use daedalus_ui::platform::project::Project;
 use serde_json::Value;
 
@@ -41,12 +43,25 @@ pub fn manager(p: &Project) -> &'static str {
 
 /// The package manager, or npm if it is not installed.
 pub fn manager_launch(p: &Project, env: &Env, args: &[&str]) -> Result<Launch, String> {
-    let name = manager(p);
+    named_manager_launch(manager(p), env, args)
+}
+
+const MANAGERS: [&str; 4] = ["npm", "pnpm", "yarn", "bun"];
+
+/// The package manager a configuration chose, else the project's.
+fn chosen_manager<'a>(c: &'a RunConfig, p: &Project) -> &'a str {
+    match c.option("manager").trim() {
+        "" => manager(p),
+        m => m,
+    }
+}
+
+fn named_manager_launch(name: &str, env: &Env, args: &[&str]) -> Result<Launch, String> {
     let program = env.find(name).ok_or_else(|| {
         if name == "npm" {
             NO_NODE.to_string()
         } else {
-            format!("This project uses {name}, which is not installed.")
+            format!("{name} is not installed.")
         }
     })?;
     Ok(Launch::new(program, args))
@@ -97,6 +112,30 @@ impl RunType for Script {
     fn target_label(&self) -> &'static str {
         "Script of package.json"
     }
+    fn targets(&self, p: &Project) -> Vec<String> {
+        manifest(p)
+            .and_then(|m| m["scripts"].as_object().map(|s| s.keys().cloned().collect()))
+            .unwrap_or_default()
+    }
+    fn fields(&self, p: &Project) -> Vec<RunField> {
+        vec![
+            RunField {
+                key: "manager",
+                label: "Package manager",
+                hint: format!("{}, as the project's lock file says", manager(p)),
+                kind: FieldKind::Choice(MANAGERS.iter().map(|m| (*m).to_string()).collect()),
+            },
+            RunField {
+                key: "node_options",
+                label: "Node options",
+                hint: "--max-old-space-size=4096".into(),
+                kind: FieldKind::Text,
+            },
+        ]
+    }
+    fn debugs(&self) -> bool {
+        true
+    }
 
     fn detect(&self, p: &Project) -> Vec<RunConfig> {
         let Some(m) = manifest(p) else { return Vec::new() };
@@ -133,16 +172,60 @@ impl RunType for Script {
         if needs && c.dir.is_empty() && !p.has("node_modules") && !p.has(".pnp.cjs") {
             return Err("The packages are not installed yet. Open Packages at the right and choose Install.".into());
         }
-        let mut l = manager_launch(p, env, &["run", script])?;
-        let args = words(&c.args);
-        if !args.is_empty() {
-            if manager(p) == "npm" {
-                l.args.push("--".into());
-            }
-            l.args.extend(args);
-        }
-        Ok(l)
+        script_launch(c, p, env, script, None)
     }
+
+    /// The script's own Node.js programs are debugged: the package manager passes the
+    /// option to them, not to itself. The debugger takes the first that starts.
+    fn debug(&self, c: &RunConfig, p: &Project, env: &Env) -> Option<Result<DebugLaunch, String>> {
+        let script = c.target.trim().to_string();
+        let launch = match chosen_manager(c, p) {
+            "npm" | "pnpm" => self
+                .launch(c, p, env)
+                .and_then(|_| script_launch(c, p, env, &script, Some("--inspect=127.0.0.1:0"))),
+            m => Err(format!(
+                "Debugging a script works with npm and pnpm; this one runs with {m}."
+            )),
+        };
+        Some(launch.map(|launch| DebugLaunch {
+            launch,
+            debugger: Arc::new(Inspector),
+        }))
+    }
+}
+
+/// `npm run script`, with the configuration's package manager, Node options and
+/// arguments; `inspect` is added to the Node options of the script's programs.
+fn script_launch(c: &RunConfig, p: &Project, env: &Env, script: &str, inspect: Option<&str>) -> Result<Launch, String> {
+    let name = chosen_manager(c, p).to_string();
+    let mut options = c.option("node_options").trim().to_string();
+    if let Some(i) = inspect {
+        options = format!("{options} {i}").trim().to_string();
+    }
+    let mut args: Vec<String> = vec!["run".into(), script.into()];
+    if inspect.is_some() {
+        // Only for the script: given to npm itself, NODE_OPTIONS would debug npm.
+        args.insert(
+            0,
+            match name.as_str() {
+                "pnpm" => format!("--config.node-options={options}"),
+                _ => format!("--node-options={options}"),
+            },
+        );
+    }
+    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+    let mut l = named_manager_launch(&name, env, &refs)?;
+    if inspect.is_none() && !options.is_empty() {
+        l.env.push(("NODE_OPTIONS".into(), options));
+    }
+    let extra = words(&c.args);
+    if !extra.is_empty() {
+        if name == "npm" {
+            l.args.push("--".into());
+        }
+        l.args.extend(extra);
+    }
+    Ok(l)
 }
 
 /// A file for Node.js.
@@ -169,13 +252,25 @@ fn node_launch(c: &RunConfig, p: &Project, env: &Env, extra: &[&str]) -> Result<
     if !file.is_file() {
         return Err(format!("{} does not exist.", c.target));
     }
-    let node = servers::node(env).ok_or(NO_NODE)?;
+    let node = match c.option("node").trim() {
+        "" => servers::node(env).ok_or(NO_NODE)?,
+        own => {
+            let path = p.root.join(own);
+            if !path.is_file() {
+                return Err(format!("The Node interpreter {own} does not exist."));
+            }
+            path
+        }
+    };
     let mut l = Launch::new(node, extra);
+    let options = words(c.option("node_options"));
+    l.args.extend(options.iter().cloned());
+    let extra_len = extra.len() + options.len();
     l.args.push(c.target.trim().into());
     l.args.extend(words(&c.args));
     if !c.dir.is_empty() {
         // The file is named from the project, not from the folder it runs in.
-        l.args[extra.len()] = file.to_string_lossy().into_owned();
+        l.args[extra_len] = file.to_string_lossy().into_owned();
     }
     Ok(l)
 }
@@ -191,7 +286,26 @@ impl RunType for Node {
         "nodejs"
     }
     fn target_label(&self) -> &'static str {
-        "File, from the project folder"
+        "JavaScript file, from the project folder"
+    }
+    fn target_is_file(&self) -> bool {
+        true
+    }
+    fn fields(&self, _p: &Project) -> Vec<RunField> {
+        vec![
+            RunField {
+                key: "node",
+                label: "Node interpreter",
+                hint: "The node of the PATH, else the IDE's own".into(),
+                kind: FieldKind::File,
+            },
+            RunField {
+                key: "node_options",
+                label: "Node options",
+                hint: "--watch --env-file=.env".into(),
+                kind: FieldKind::Text,
+            },
+        ]
     }
     fn debugs(&self) -> bool {
         true
