@@ -1,6 +1,6 @@
-![Daedalus Web 1.0.4](brand/banner.png)
+![Daedalus Web 1.0.5](brand/banner.png)
 
-# Daedalus Web 1.0.4
+# Daedalus Web 1.0.5
 
 An IDE for web pages and web apps, on the [Daedalus Platform](https://github.com/MrWizardTB/DaedalusPlatform).
 Free and open source, under the [MIT licence](LICENSE). What is supported, and what
@@ -36,11 +36,11 @@ release, to tell you when a new version is out (Settings › System › Updates 
 Download the package of the [latest release](https://github.com/MrWizardTB/DaedalusWeb-IDE/releases/latest)
 for 64-bit Linux, and check it against `SHA256SUMS` (`sha256sum -c SHA256SUMS --ignore-missing`).
 
-    sudo apt install ./daedalus-web-1.0.4-linux-x64.deb        # Ubuntu, Debian
+    sudo apt install ./daedalus-web-1.0.5-linux-x64.deb        # Ubuntu, Debian
 
 or, for your user only and without `sudo`, on any distribution:
 
-    tar -xzf daedalus-web-1.0.4-linux-x64.tar.gz
+    tar -xzf daedalus-web-1.0.5-linux-x64.tar.gz
     sh daedalus-web/install.sh             # into ~/.local; `install.sh --remove` takes it away
 
 Then start Daedalus Web from your apps, or with `daedalus-web`. Help › Check for Updates
