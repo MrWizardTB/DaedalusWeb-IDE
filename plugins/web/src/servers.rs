@@ -221,9 +221,15 @@ pub fn formatters() -> Vec<Formatter> {
             "yaml",
             "graphql",
         ],
-        // A project that uses it wants it everywhere; others only where
-        // nothing else can format.
-        wanted: |p, server| !server || uses(p, &["prettier"]) || PRETTIER_FILES.iter().any(|f| p.has(f)),
+        // A project that uses it wants it everywhere, and one whose .editorconfig
+        // chooses quotes (Settings › Code Style), which only Prettier follows;
+        // others only where nothing else can format.
+        wanted: |p, server| {
+            !server
+                || uses(p, &["prettier"])
+                || PRETTIER_FILES.iter().any(|f| p.has(f))
+                || std::fs::read_to_string(p.root.join(".editorconfig")).is_ok_and(|t| t.contains("quote_type"))
+        },
         run: |env, project, path, text| {
             let root = project.root.to_string_lossy();
             let l = tool(env, "format.mjs", &[&path.to_string_lossy(), &root])?;
