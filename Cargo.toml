@@ -1,6 +1,14 @@
 [workspace]
 resolver = "3"
-members = ["app", "plugins/database", "plugins/web"]
+members = [
+    "app",
+    "plugins/database",
+    "plugins/web",
+    "core/crates/daedalus-text",
+    "core/crates/daedalus-platform",
+    "core/crates/daedalus-ai",
+    "core/crates/daedalus-ui",
+]
 
 [workspace.package]
 version = "1.0.6"
@@ -9,8 +17,8 @@ rust-version = "1.95"
 license-file = "LICENSE"
 
 [workspace.dependencies]
-daedalus-ui = { path = "../DaedalusPlatform/crates/daedalus-ui" }
-daedalus-ai = { path = "../DaedalusPlatform/crates/daedalus-ai" }
+daedalus-ui = { path = "core/crates/daedalus-ui" }
+daedalus-ai = { path = "core/crates/daedalus-ai" }
 daedalus-plugin-database = { path = "plugins/database" }
 daedalus-plugin-web = { path = "plugins/web" }
 serde_json = "1"
@@ -32,6 +40,21 @@ tree-sitter-typescript = "0.23"
 tree-sitter-vue-next = "0.1"
 tree-sitter-xml = "0.7"
 tree-sitter-yaml = "0.7"
+daedalus-text = { path = "core/crates/daedalus-text" }
+daedalus-platform = { path = "core/crates/daedalus-platform" }
+# Inherited by the crates in core/.
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "x11", "wayland", "clipboard", "links", "accesskit", "system_fonts"] }
+egui = { version = "0.38.1", default-features = false }
+fontique = { version = "0.13", default-features = false, features = ["system", "fontconfig-dlopen"] }
+git2 = { version = "0.20", default-features = false }
+portable-pty = "0.9"
+resvg = { version = "0.45", default-features = false, features = ["raster-images", "text", "system-fonts", "memmap-fonts"] }
+ropey = "1.6"
+serde = { version = "1", features = ["derive"] }
+skrifa = "0.49"
+toml = "1"
+tree-sitter = "0.27"
+x11rb = { version = "0.13", features = ["randr"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

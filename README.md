@@ -53,7 +53,8 @@ tells you when a newer version is out.
     DAEDALUS_BUNDLED=$PWD/../.build/lib scripts/cargo-safe run -- FOLDER
     scripts/cargo-safe build --release && packaging/linux
 
-The [Daedalus Platform](https://github.com/MrWizardTB/DaedalusPlatform) has to be cloned beside it, as `../DaedalusPlatform`. All checks: `../DaedalusPlatform/scripts/check`.
+This repository holds all the IDE's source code: `core/` contains the Daedalus core, so one clone
+builds the whole IDE. Tests: `scripts/cargo-safe test --workspace`.
 
 The package is for 64-bit Linux with glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40
 and later), because it is built on such a system; the `.deb` says so, so older systems refuse it.
@@ -66,4 +67,6 @@ Packing needs `objdump` (binutils).
 | `plugins/database` | Connections, queries and results |
 | `tools` | Small Node.js programs for databases, requests and Prettier |
 | `packaging` | The Linux packages, and the exact versions of the servers |
+| `core/crates` | The Daedalus core: text, platform, UI and AI. Copied from [Daedalus Platform](https://github.com/MrWizardTB/DaedalusPlatform), branch `fast-v1`, commit 3d327ca |
+| `core/assets` | The core's icons, fonts, themes and brand |
 | `brand` | Logo, pictures and the [brand guide](brand/index.html) |

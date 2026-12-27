@@ -1,0 +1,16 @@
+[package]
+name = "daedalus-ai"
+version = "1.0.6"
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+description = "Daedalus AI: small language models that run on the computer, or models of OpenRouter, Anthropic and Google with the user's key; an assistant window, comments and code"
+
+[dependencies]
+daedalus-platform.workspace = true
+daedalus-ui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

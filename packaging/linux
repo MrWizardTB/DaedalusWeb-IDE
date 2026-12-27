@@ -31,8 +31,8 @@ cp packaging/xml/LICENSE "$app/licenses/lemminx-EPL-2.0.txt"
 cp packaging/xml/README.txt "$app/licenses/lemminx.txt"
 cp LICENSE "$app/licenses/daedalus-web.txt"
 packaging/licenses "$app/lib/node_modules" "$app/licenses/others.txt"
-cp ../DaedalusPlatform/assets/fonts/*.txt "$app/licenses/"
-cp ../DaedalusPlatform/crates/daedalus-ai/NOTICE.txt "$app/licenses/daedalus-ai.txt"
+cp core/assets/fonts/*.txt "$app/licenses/"
+cp core/crates/daedalus-ai/NOTICE.txt "$app/licenses/daedalus-ai.txt"
 v() { sed -n 's/^ *"version": "\(.*\)".*/\1/p' "$app/lib/node_modules/$1/package.json" | head -1; }
 cat >"$app/lib/bundled.toml" <<T
 # What comes with the IDE. It looks for this file to find the folder.
