@@ -1,6 +1,6 @@
-![Daedalus Web 1.0.6](brand/banner.png)
+![Daedalus Web 1.0.7](brand/banner.png)
 
-# Daedalus Web 1.0.6
+# Daedalus Web 1.0.7
 
 An IDE for web pages and web apps, on the [Daedalus Platform](https://github.com/MrWizardTB/DaedalusPlatform).
 Free and open source, under the [MIT licence](LICENSE). What is supported, and what
