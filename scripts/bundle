@@ -4,6 +4,7 @@
 # A build from source uses it with: DAEDALUS_BUNDLED=../.build/lib
 set -euo pipefail
 cd "$(dirname "$0")/.."
+mkdir -p ../.build
 from=$PWD/packaging/servers build=$(cd ../.build && pwd)
 node=${NODE:-$(readlink -f "$(command -v node || echo "$HOME/.n/bin/node")")}
 mkdir -p "$build/servers" "$build/lib/node"
